@@ -167,6 +167,10 @@ func (s Service) Init() {
 	bus.AddHandler(getModerationItems)
 	bus.AddHandler(getModerationCount)
 	bus.AddHandler(trustUser)
+
+	bus.AddHandler(claimModerationItem)
+	bus.AddHandler(releaseModerationClaim)
+	bus.AddHandler(submitModerationDecision)
 }
 
 type SqlHandler func(trx *dbx.Trx, tenant *entity.Tenant, user *entity.User) error

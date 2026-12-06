@@ -88,7 +88,7 @@ export const ShowComment = (props: ShowCommentProps) => {
   }
 
   const handleApproveComment = async () => {
-    const result = await actions.approveComment(props.comment.id)
+    const result = await actions.runClaimedModerationDecision("comment", props.comment.id, (token) => actions.approveComment(props.comment.id, token))
     if (result.ok) {
       notify.success(<Trans id="showpost.moderation.comment.approved">Comment approved successfully</Trans>)
       props.onChanged()
@@ -98,7 +98,7 @@ export const ShowComment = (props: ShowCommentProps) => {
   }
 
   const handleDeclineComment = async () => {
-    const result = await actions.declineComment(props.comment.id)
+    const result = await actions.runClaimedModerationDecision("comment", props.comment.id, (token) => actions.declineComment(props.comment.id, token))
     if (result.ok) {
       notify.success(<Trans id="showpost.moderation.comment.declined">Comment declined successfully</Trans>)
       props.onChanged()

@@ -242,6 +242,14 @@ func getModerationItems(ctx context.Context, q *query.GetModerationItems) error 
 			})
 		}
 
+		currentUserID := 0
+		if user != nil {
+			currentUserID = user.ID
+		}
+		if err := attachActiveClaims(trx, tenant.ID, currentUserID, q.Result); err != nil {
+			return err
+		}
+
 		return nil
 	})
 }

@@ -287,7 +287,7 @@ export const PostDetails: React.FC<PostDetailsProps> = (props) => {
 
   const handleApprovePost = async () => {
     if (!post) return
-    const result = await actions.approvePost(post.id)
+    const result = await actions.runClaimedModerationDecision("post", post.id, (token) => actions.approvePost(post.id, token))
     if (result.ok) {
       notify.success(<Trans id="showpost.moderation.approved">Post approved successfully</Trans>)
       await refreshPost()
@@ -299,7 +299,7 @@ export const PostDetails: React.FC<PostDetailsProps> = (props) => {
 
   const handleDeclinePost = async () => {
     if (!post) return
-    const result = await actions.declinePost(post.id)
+    const result = await actions.runClaimedModerationDecision("post", post.id, (token) => actions.declinePost(post.id, token))
     if (result.ok) {
       notify.success(<Trans id="showpost.moderation.declined">Post declined successfully</Trans>)
       postRemoved()

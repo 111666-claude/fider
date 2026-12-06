@@ -150,6 +150,12 @@ func (c *Context) Enqueue(task worker.Task) {
 	c.tasks = append(c.tasks, task)
 }
 
+// Tasks returns the tasks enqueued on this context but not yet committed.
+// It is primarily used by tests to assert exactly-once task enqueueing.
+func (c *Context) Tasks() []worker.Task {
+	return c.tasks
+}
+
 // Tenant returns current tenant
 func (c *Context) Tenant() *entity.Tenant {
 	tenant, ok := c.Value(app.TenantCtxKey).(*entity.Tenant)

@@ -17,6 +17,9 @@ type ModerationItem struct {
 	User       *entity.UserWithEmail `json:"user"`
 	CreatedAt  time.Time             `json:"createdAt"`
 	PostTitle  string                `json:"postTitle,omitempty"`
+	// Claim is the current lease on this item, if any. Token is only populated
+	// when the requesting user is the current claimant.
+	Claim *entity.ModerationClaim `json:"claim,omitempty"`
 }
 
 type GetModerationItems struct {

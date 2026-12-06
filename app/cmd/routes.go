@@ -281,6 +281,8 @@ func routes(r *web.Engine) *web.Engine {
 		proStaffApi := staffApi.Group()
 		{
 			proStaffApi.Use(middlewares.RequirePro())
+			proStaffApi.Post("/api/v1/admin/moderation/claims", apiv1.ClaimModerationItem())
+			proStaffApi.Post("/api/v1/admin/moderation/claims/:type/:id/release", apiv1.ReleaseModerationClaim())
 			proStaffApi.Post("/api/v1/admin/moderation/posts/:id/approve", apiv1.ApprovePost())
 			proStaffApi.Post("/api/v1/admin/moderation/posts/:id/decline", apiv1.DeclinePost())
 			proStaffApi.Post("/api/v1/admin/moderation/comments/:id/approve", apiv1.ApproveComment())

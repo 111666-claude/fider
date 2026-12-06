@@ -16,6 +16,7 @@ import (
 	"github.com/getfider/fider/app/pkg/errors"
 	"github.com/getfider/fider/app/pkg/jsonq"
 	"github.com/getfider/fider/app/pkg/web"
+	"github.com/getfider/fider/app/pkg/worker"
 	"github.com/julienschmidt/httprouter"
 )
 
@@ -114,6 +115,12 @@ func (s *Server) Execute(handler web.HandlerFunc) (int, *httptest.ResponseRecord
 	}
 
 	return s.recorder.Code, s.recorder
+}
+
+// Tasks returns the background tasks enqueued by the last Execute call(s) on
+// the server's context.
+func (s *Server) Tasks() []worker.Task {
+	return s.context.Tasks()
 }
 
 // ExecuteAsJSON given handler and return json response

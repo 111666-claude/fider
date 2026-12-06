@@ -138,34 +138,99 @@ export const updatePost = async (postNumber: number, title: string, description:
   return http.put(`/api/v1/posts/${postNumber}`, { title, description, attachments }).then(http.event("post", "update"))
 }
 
-export const approvePost = async (postID: number): Promise<Result> => {
-  return http.post(`/api/v1/admin/moderation/posts/${postID}/approve`).then(http.event("post", "approve"))
+export type ModerationItemType = "post" | "comment"
+
+export interface ModerationClaim {
+  claimId: number
+  type: ModerationItemType
+  id: number
+  claimantUserId: number
+  claimantName?: string
+  /** Opaque capability token; only present for the current claimant. */
+  token?: string
+  status: "active" | "released" | "completed"
+  decision?: "approved" | "declined"
+  claimedAt: string
+  expiresAt: string
 }
 
-export const declinePost = async (postID: number): Promise<Result> => {
-  return http.post(`/api/v1/admin/moderation/posts/${postID}/decline`).then(http.event("post", "decline"))
+export interface ModerationClaimResponse {
+  outcome: "claimed" | "renewed" | "taken_over"
+  claim: ModerationClaim
 }
 
-export const approveComment = async (commentID: number): Promise<Result> => {
-  return http.post(`/api/v1/admin/moderation/comments/${commentID}/approve`).then(http.event("comment", "approve"))
+export interface ModerationDecisionResponse {
+  duplicated?: boolean
+  decision?: "approved" | "declined"
+  released?: boolean
 }
 
-export const declineComment = async (commentID: number): Promise<Result> => {
-  return http.post(`/api/v1/admin/moderation/comments/${commentID}/decline`).then(http.event("comment", "decline"))
+/**
+ * Claim (or renew / take over after expiry) the lease on a pending item.
+ * The returned claim.token must be presented with the approve/decline request.
+ */
+export const claimModerationItem = async (type: ModerationItemType, id: number, leaseSeconds = 120): Promise<Result<ModerationClaimResponse>> => {
+  return http.post<ModerationClaimResponse>("/api/v1/admin/moderation/claims", { type, id, leaseSeconds })
 }
 
-export const approvePostAndVerify = async (postID: number): Promise<Result> => {
-  return http.post(`/api/v1/admin/moderation/posts/${postID}/approve-and-verify`).then(http.event("post", "approve-and-verify"))
+/** Release the caller's current lease on an item. */
+export const releaseModerationClaim = async (type: ModerationItemType, id: number, claimToken?: string): Promise<Result<ModerationDecisionResponse>> => {
+  return http.post<ModerationDecisionResponse>(`/api/v1/admin/moderation/claims/${type}/${id}/release`, { claimToken })
 }
 
-export const declinePostAndBlock = async (postID: number): Promise<Result> => {
-  return http.post(`/api/v1/admin/moderation/posts/${postID}/decline-and-block`).then(http.event("post", "decline-and-block"))
+/**
+ * Claims the item and runs the decision with the lease token. Any lease
+ * conflict (held by another moderator, expired, etc.) is returned as a failed
+ * Result whose body carries the API error code and current claim.
+ */
+export const runClaimedModerationDecision = async <T = ModerationDecisionResponse>(
+  type: ModerationItemType,
+  id: number,
+  decide: (claimToken: string) => Promise<Result<T>>
+): Promise<Result<T>> => {
+  const claimResult = await claimModerationItem(type, id)
+  if (!claimResult.ok || !claimResult.data?.claim?.token) {
+    return { ok: false, data: claimResult.data as unknown as T, error: claimResult.error }
+  }
+  return decide(claimResult.data.claim.token)
 }
 
-export const approveCommentAndVerify = async (commentID: number): Promise<Result> => {
-  return http.post(`/api/v1/admin/moderation/comments/${commentID}/approve-and-verify`).then(http.event("comment", "approve-and-verify"))
+export const approvePost = async (postID: number, claimToken?: string): Promise<Result<ModerationDecisionResponse>> => {
+  return http.post<ModerationDecisionResponse>(`/api/v1/admin/moderation/posts/${postID}/approve`, { claimToken }).then(http.event("post", "approve"))
 }
 
-export const declineCommentAndBlock = async (commentID: number): Promise<Result> => {
-  return http.post(`/api/v1/admin/moderation/comments/${commentID}/decline-and-block`).then(http.event("comment", "decline-and-block"))
+export const declinePost = async (postID: number, claimToken?: string): Promise<Result<ModerationDecisionResponse>> => {
+  return http.post<ModerationDecisionResponse>(`/api/v1/admin/moderation/posts/${postID}/decline`, { claimToken }).then(http.event("post", "decline"))
+}
+
+export const approveComment = async (commentID: number, claimToken?: string): Promise<Result<ModerationDecisionResponse>> => {
+  return http.post<ModerationDecisionResponse>(`/api/v1/admin/moderation/comments/${commentID}/approve`, { claimToken }).then(http.event("comment", "approve"))
+}
+
+export const declineComment = async (commentID: number, claimToken?: string): Promise<Result<ModerationDecisionResponse>> => {
+  return http.post<ModerationDecisionResponse>(`/api/v1/admin/moderation/comments/${commentID}/decline`, { claimToken }).then(http.event("comment", "decline"))
+}
+
+export const approvePostAndVerify = async (postID: number, claimToken?: string): Promise<Result<ModerationDecisionResponse>> => {
+  return http
+    .post<ModerationDecisionResponse>(`/api/v1/admin/moderation/posts/${postID}/approve-and-verify`, { claimToken })
+    .then(http.event("post", "approve-and-verify"))
+}
+
+export const declinePostAndBlock = async (postID: number, claimToken?: string): Promise<Result<ModerationDecisionResponse>> => {
+  return http
+    .post<ModerationDecisionResponse>(`/api/v1/admin/moderation/posts/${postID}/decline-and-block`, { claimToken })
+    .then(http.event("post", "decline-and-block"))
+}
+
+export const approveCommentAndVerify = async (commentID: number, claimToken?: string): Promise<Result<ModerationDecisionResponse>> => {
+  return http
+    .post<ModerationDecisionResponse>(`/api/v1/admin/moderation/comments/${commentID}/approve-and-verify`, { claimToken })
+    .then(http.event("comment", "approve-and-verify"))
+}
+
+export const declineCommentAndBlock = async (commentID: number, claimToken?: string): Promise<Result<ModerationDecisionResponse>> => {
+  return http
+    .post<ModerationDecisionResponse>(`/api/v1/admin/moderation/comments/${commentID}/decline-and-block`, { claimToken })
+    .then(http.event("comment", "decline-and-block"))
 }
