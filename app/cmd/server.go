@@ -31,7 +31,7 @@ import (
 	_ "github.com/getfider/fider/app/services/oauth"
 	_ "github.com/getfider/fider/app/services/sqlstore/postgres"
 	_ "github.com/getfider/fider/app/services/userlist"
-	_ "github.com/getfider/fider/app/services/webhook"
+	"github.com/getfider/fider/app/services/webhook"
 )
 
 // RunServer starts the Fider Server
@@ -54,8 +54,16 @@ func RunServer() int {
 	startJobs(ctx)
 
 	e := routes(web.New())
+
+	// Retry failed webhook deliveries in the background. State is persisted, so
+	// a restart resumes pending deliveries from their next_attempt_at.
+	webhookRetryScheduler := webhook.NewRetryScheduler(e.Worker())
+	webhookRetryScheduler.Start(ctx)
+
 	go e.Start(env.Config.Host + ":" + env.Config.Port)
-	return listenSignals(e)
+	exitCode := listenSignals(e)
+	webhookRetryScheduler.Stop()
+	return exitCode
 }
 
 // Starts all scheduled jobs

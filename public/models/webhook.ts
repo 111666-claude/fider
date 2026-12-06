@@ -27,7 +27,33 @@ export enum WebhookStatus {
   FAILED = "failed",
 }
 
+export enum WebhookDeliveryStatus {
+  PENDING = "pending",
+  SUCCESS = "success",
+  FAILED = "failed",
+  CANCELLED = "cancelled",
+}
+
 export type HttpHeaders = StringObject<string>
+
+export interface WebhookDelivery {
+  id: number
+  event_id: string
+  webhook_id: number
+  type: WebhookType
+  request_url: string
+  request_content: string
+  http_method: string
+  request_headers: HttpHeaders
+  status: WebhookDeliveryStatus
+  attempts: number
+  max_attempts: number
+  last_status_code: number
+  last_error: string
+  next_attempt_at: string | null
+  created_at: string
+  updated_at: string
+}
 
 export interface WebhookTriggerResult {
   webhook: Webhook

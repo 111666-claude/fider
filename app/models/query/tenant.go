@@ -71,6 +71,15 @@ type GetTenantByDomain struct {
 	Result *entity.Tenant
 }
 
+// GetTenantByID looks up a tenant by its primary key. It is used by background
+// processes (e.g. the webhook retry scheduler) that only have a tenant ID.
+type GetTenantByID struct {
+	TenantID int
+
+	// Output
+	Result *entity.Tenant
+}
+
 type GetPendingSignUpVerification struct {
 	// Output
 	Result *entity.EmailVerification

@@ -76,3 +76,25 @@ func TestBackgroundWorker_ShutdownWithRunningTasks(t *testing.T) {
 	go w.Run("worker-1")
 	Expect(w.Shutdown(ctx)).IsNil()
 }
+
+// Stop closes the queue so the Run loop terminates after in-flight tasks finish,
+// and calling it more than once must not panic.
+func TestBackgroundWorker_StopTerminatesRunLoop(t *testing.T) {
+	RegisterT(t)
+
+	w := worker.New()
+	done := make(chan struct{})
+	go func() {
+		w.Run("worker-1")
+		close(done)
+	}()
+
+	w.Stop()
+	w.Stop() // idempotent
+
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("worker Run loop did not stop after Stop()")
+	}
+}

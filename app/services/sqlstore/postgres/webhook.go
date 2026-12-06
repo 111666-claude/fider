@@ -82,14 +82,29 @@ func createEditWebhook(ctx context.Context, q *query.CreateEditWebhook) error {
 
 		if q.ID == 0 {
 			err = trx.Get(&id, `
-				INSERT INTO webhooks (name, type, status, url, content, http_method, http_headers, tenant_id) 
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $8) 
+				INSERT INTO webhooks (name, type, status, url, content, http_method, http_headers, tenant_id)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 				RETURNING id`, q.Name, q.Type, q.Status, q.Url, q.Content, q.HttpMethod, q.HttpHeaders, tenant.ID)
 		} else {
 			_, err = trx.Execute(`
-				UPDATE webhooks 
-				SET name = $3, type = $4, status = $5, url = $6, content = $7, http_method = $8, http_headers = $9 
+				UPDATE webhooks
+				SET name = $3, type = $4, status = $5, url = $6, content = $7, http_method = $8, http_headers = $9
 				WHERE tenant_id = $1 AND id = $2`, tenant.ID, q.ID, q.Name, q.Type, q.Status, q.Url, q.Content, q.HttpMethod, q.HttpHeaders)
+			if err != nil {
+				return err
+			}
+
+			// A disabled subscription must not keep delivering: cancel every
+			// attempt that has not completed yet.
+			if q.Status != enum.WebhookEnabled {
+				if _, err = trx.Execute(`
+					UPDATE webhook_deliveries
+					SET status = $3, next_attempt_at = NULL, updated_at = NOW()
+					WHERE tenant_id = $1 AND webhook_id = $2 AND status = $4`,
+					tenant.ID, q.ID, enum.DeliveryCancelled, enum.DeliveryPending); err != nil {
+					return err
+				}
+			}
 		}
 
 		if err != nil {

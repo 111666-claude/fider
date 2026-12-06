@@ -109,6 +109,7 @@ func (s Service) Init() {
 	bus.AddHandler(createTenant)
 	bus.AddHandler(getFirstTenant)
 	bus.AddHandler(getTenantByDomain)
+	bus.AddHandler(getTenantByID)
 	bus.AddHandler(activateTenant)
 	bus.AddHandler(isSubdomainAvailable)
 	bus.AddHandler(isCNAMEAvailable)
@@ -147,6 +148,14 @@ func (s Service) Init() {
 	bus.AddHandler(createEditWebhook)
 	bus.AddHandler(deleteWebhook)
 	bus.AddHandler(markWebhookAsFailed)
+
+	bus.AddHandler(insertWebhookDelivery)
+	bus.AddHandler(updateWebhookDeliveryAfterAttempt)
+	bus.AddHandler(retryDueWebhookDeliveries)
+	bus.AddHandler(cancelPendingWebhookDeliveries)
+	bus.AddHandler(getWebhookDeliveryByID)
+	bus.AddHandler(getWebhookDeliveryByEventID)
+	bus.AddHandler(listWebhookDeliveries)
 
 	bus.AddHandler(activateBillingSubscription)
 	bus.AddHandler(cancelBillingSubscription)

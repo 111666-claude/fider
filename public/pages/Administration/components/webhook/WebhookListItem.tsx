@@ -11,8 +11,10 @@ import IconPlay from "@fider/assets/images/heroicons-play.svg"
 import IconCheckCircle from "@fider/assets/images/heroicons-check-circle.svg"
 import IconXCircle from "@fider/assets/images/heroicons-x-circle.svg"
 import IconExclamation from "@fider/assets/images/heroicons-exclamation.svg"
+import IconHistory from "@fider/assets/images/heroicons-clock.svg"
 import { HStack, VStack } from "@fider/components/layout"
 import { WebhookFailInfo } from "./WebhookFailInfo"
+import { WebhookDeliveries } from "./WebhookDeliveries"
 
 interface WebhookListItemProps {
   webhook: Webhook
@@ -51,6 +53,7 @@ export const WebhookListItem = (props: WebhookListItemProps) => {
   const [deleting, setDeleting] = useState(false)
   const [triggerResult, setTriggerResult] = useState<WebhookTriggerResult | undefined>(undefined)
   const [isFailInfoModalOpen, setIsFailInfoModalOpen] = useState(false)
+  const [isDeliveriesOpen, setIsDeliveriesOpen] = useState(false)
 
   const showFailInfoModal = () => setIsFailInfoModalOpen(true)
   const hideFailInfoModal = () => setIsFailInfoModalOpen(false)
@@ -110,32 +113,39 @@ export const WebhookListItem = (props: WebhookListItemProps) => {
 
   const renderViewMode = () => {
     return (
-      <HStack justify="between" spacing={0} className="flex-wrap gap-2">
-        <HStack>
-          <WebhookIcon status={props.webhook.status} />
-          <h3 className="text-body nowrap">
-            <span className="text-muted">#{props.webhook.id}</span>
-            <span className="text-bold px-2">{getWebhookType(props.webhook.type)}</span> - {props.webhook.name}
-          </h3>
-          {triggerResult?.success === false && (
-            <WebhookFailInfo result={triggerResult} isModalOpen={isFailInfoModalOpen} onModalOpen={showFailInfoModal} onModalClose={hideFailInfoModal} />
-          )}
+      <>
+        <HStack justify="between" spacing={0} className="flex-wrap gap-2">
+          <HStack>
+            <WebhookIcon status={props.webhook.status} />
+            <h3 className="text-body nowrap">
+              <span className="text-muted">#{props.webhook.id}</span>
+              <span className="text-bold px-2">{getWebhookType(props.webhook.type)}</span> - {props.webhook.name}
+            </h3>
+            {triggerResult?.success === false && (
+              <WebhookFailInfo result={triggerResult} isModalOpen={isFailInfoModalOpen} onModalOpen={showFailInfoModal} onModalClose={hideFailInfoModal} />
+            )}
+          </HStack>
+          <HStack>
+            <Button size="small" onClick={testWebhook}>
+              <Icon sprite={IconPlay} />
+              <span>Test</span>
+            </Button>
+            <Button size="small" onClick={() => setIsDeliveriesOpen(true)}>
+              <Icon sprite={IconHistory} />
+              <span>History</span>
+            </Button>
+            <Button size="small" onClick={() => props.editWebhook(props.webhook)}>
+              <Icon sprite={IconPencilAlt} />
+              <span>Edit</span>
+            </Button>
+            <Button size="small" onClick={() => setDeleting(true)}>
+              <Icon sprite={IconX} />
+              <span>Delete</span>
+            </Button>
+          </HStack>
         </HStack>
-        <HStack>
-          <Button size="small" onClick={testWebhook}>
-            <Icon sprite={IconPlay} />
-            <span>Test</span>
-          </Button>
-          <Button size="small" onClick={() => props.editWebhook(props.webhook)}>
-            <Icon sprite={IconPencilAlt} />
-            <span>Edit</span>
-          </Button>
-          <Button size="small" onClick={() => setDeleting(true)}>
-            <Icon sprite={IconX} />
-            <span>Delete</span>
-          </Button>
-        </HStack>
-      </HStack>
+        <WebhookDeliveries webhook={props.webhook} isOpen={isDeliveriesOpen} onClose={() => setIsDeliveriesOpen(false)} />
+      </>
     )
   }
 

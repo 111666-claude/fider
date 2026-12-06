@@ -39,6 +39,7 @@ type BackgroundWorker struct {
 	queue      chan Task
 	len        int64
 	middleware MiddlewareFunc
+	closeOnce  sync.Once
 	sync.RWMutex
 }
 
@@ -100,6 +101,14 @@ func (w *BackgroundWorker) Shutdown(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+//Stop closes the task queue, terminating every Run loop once in-flight tasks
+//finish. It is safe to call once; subsequent calls are no-ops.
+func (w *BackgroundWorker) Stop() {
+	w.closeOnce.Do(func() {
+		close(w.queue)
+	})
 }
 
 //Enqueue a task on current worker

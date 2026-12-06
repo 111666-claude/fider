@@ -154,6 +154,24 @@ type config struct {
 	}
 	Webhook struct {
 		DisableOnFailure bool `env:"WEBHOOK_DISABLE_ON_FAILURE,default=true"`
+		// MaxAttempts is the total number of attempts for a delivery (the initial
+		// attempt plus retries). Once exhausted the delivery is marked "failed"
+		// and, when DisableOnFailure is on, the subscription is disabled.
+		MaxAttempts int `env:"WEBHOOK_MAX_ATTEMPTS,default=5,strict"`
+		// RetryInterval is the base backoff between attempts. The actual delay
+		// grows exponentially: RetryInterval * 2^(attempts-1), capped at
+		// MaxRetryInterval.
+		RetryInterval time.Duration `env:"WEBHOOK_RETRY_INTERVAL,default=1m,strict"`
+		// MaxRetryInterval caps the exponential backoff.
+		MaxRetryInterval time.Duration `env:"WEBHOOK_MAX_RETRY_INTERVAL,default=30m,strict"`
+		// SchedulerBatchSize caps how many due deliveries one scheduler tick claims.
+		SchedulerBatchSize int `env:"WEBHOOK_SCHEDULER_BATCH_SIZE,default=100,strict"`
+		// DeliveryHistoryLimit bounds how many delivery records are kept per
+		// subscription; older records are pruned when new ones are inserted.
+		DeliveryHistoryLimit int `env:"WEBHOOK_DELIVERY_HISTORY_LIMIT,default=100,strict"`
+		// ResponseBodyLimit caps how many bytes of a receiver response body are
+		// kept on a delivery record (the rest is truncated).
+		ResponseBodyLimit int `env:"WEBHOOK_RESPONSE_BODY_LIMIT,default=2048,strict"`
 	}
 	GoogleAnalytics  string `env:"GOOGLE_ANALYTICS"`
 	SearchNoiseWords string `env:"SEARCH_NOISE_WORDS,default=add|support|for|implement|create|make|allow|enable|provide|some|also|include|very|make|and|for|to|a|able|function|feature|app"`

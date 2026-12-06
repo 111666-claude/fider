@@ -126,6 +126,7 @@ var tenantScopedTables = []string{
 	"email_verifications",
 	"user_providers",
 	"user_settings",
+	"webhook_deliveries",
 	"webhooks",
 	"events",
 	"blobs",

@@ -204,6 +204,9 @@ func (e *Engine) Stop() error {
 		if err := e.worker.Shutdown(ctx); err != nil {
 			return errors.Wrap(err, "failed to shutdown worker")
 		}
+		if bgWorker, ok := e.worker.(*worker.BackgroundWorker); ok {
+			bgWorker.Stop()
+		}
 		log.Info(e, "worker has shutdown")
 	}
 

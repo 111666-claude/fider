@@ -47,3 +47,27 @@ type DeleteWebhook struct {
 type MarkWebhookAsFailed struct {
 	ID int
 }
+
+// GetWebhookDeliveryByID fetches a single delivery of a subscription.
+type GetWebhookDeliveryByID struct {
+	WebhookID int
+	ID        int
+
+	Result *entity.WebhookDelivery
+}
+
+// GetWebhookDeliveryByEventID fetches a delivery by its stable event ID.
+type GetWebhookDeliveryByEventID struct {
+	EventID string
+
+	Result *entity.WebhookDelivery
+}
+
+// ListWebhookDeliveries returns the bounded history of a subscription,
+// newest first.
+type ListWebhookDeliveries struct {
+	WebhookID int
+	Limit     int
+
+	Result []*entity.WebhookDelivery
+}

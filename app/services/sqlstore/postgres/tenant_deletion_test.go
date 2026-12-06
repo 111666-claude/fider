@@ -66,7 +66,8 @@ func TestTenantDeletion_DeletesEverythingForTenantOnly(t *testing.T) {
 	for _, table := range []string{
 		"users", "posts", "comments", "post_votes", "post_tags", "tags",
 		"post_subscribers", "notifications", "attachments", "user_settings",
-		"user_providers", "email_verifications", "events", "blobs", "webhooks",
+		"user_providers", "email_verifications", "events", "blobs",
+		"webhook_deliveries", "webhooks",
 		"oauth_providers", "tenant_providers", "tenants_billing",
 	} {
 		Expect(countTenantRows(table, demoTenant.ID)).Equals(0)

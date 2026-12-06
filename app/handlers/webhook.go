@@ -6,6 +6,7 @@ import (
 
 	"github.com/getfider/fider/app/actions"
 	"github.com/getfider/fider/app/models/cmd"
+	"github.com/getfider/fider/app/models/dto"
 	"github.com/getfider/fider/app/models/enum"
 	"github.com/getfider/fider/app/models/query"
 	"github.com/getfider/fider/app/pkg/bus"
@@ -120,6 +121,45 @@ func TestWebhook() web.HandlerFunc {
 		}
 
 		return c.Ok(triggerWebhook.Result)
+	}
+}
+
+// ListWebhookDeliveries returns the bounded delivery history of a subscription.
+func ListWebhookDeliveries() web.HandlerFunc {
+	return func(c *web.Context) error {
+		id, err := strconv.Atoi(c.Param("id"))
+		if err != nil {
+			return c.Failure(err)
+		}
+
+		deliveries := &query.ListWebhookDeliveries{WebhookID: id}
+		if err = bus.Dispatch(c, deliveries); err != nil {
+			return c.Failure(err)
+		}
+
+		return c.Ok(web.Map{"deliveries": dto.NewWebhookDeliveries(deliveries.Result)})
+	}
+}
+
+// ReplayWebhookDelivery redelivers a single stored event. It reuses the
+// snapshotted request, so no new business event is created.
+func ReplayWebhookDelivery() web.HandlerFunc {
+	return func(c *web.Context) error {
+		webhookID, err := strconv.Atoi(c.Param("id"))
+		if err != nil {
+			return c.Failure(err)
+		}
+		deliveryID, err := strconv.Atoi(c.Param("deliveryId"))
+		if err != nil {
+			return c.Failure(err)
+		}
+
+		replay := &cmd.ReplayWebhookDelivery{WebhookID: webhookID, DeliveryID: deliveryID}
+		if err = bus.Dispatch(c, replay); err != nil {
+			return c.Failure(err)
+		}
+
+		return c.Ok(dto.NewWebhookDelivery(replay.Result))
 	}
 }
 

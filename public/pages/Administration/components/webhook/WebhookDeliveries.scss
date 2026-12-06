@@ -1,0 +1,64 @@
+@use "@fider/assets/styles/variables.scss" as *;
+
+#p-admin-webhooks {
+  .c-webhook-deliveries {
+    &__table {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    &__row {
+      display: grid;
+      grid-template-columns: minmax(140px, 1.4fr) 0.8fr 0.7fr 0.7fr minmax(130px, 1fr) 0.6fr 0.8fr;
+      gap: 0.5rem;
+      align-items: center;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--colors-gray-300);
+
+      &--head {
+        font-weight: 700;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--colors-gray-700);
+        border-bottom: 2px solid var(--colors-gray-400);
+      }
+    }
+
+    &__event {
+      font-family: monospace;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    &__badge {
+      display: inline-block;
+      padding: 0.1rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+
+      &--pending {
+        background: var(--colors-yellow-100);
+        color: var(--colors-yellow-800);
+      }
+
+      &--success {
+        background: var(--colors-green-100);
+        color: var(--colors-green-800);
+      }
+
+      &--failed {
+        background: var(--colors-red-100);
+        color: var(--colors-red-800);
+      }
+
+      &--cancelled {
+        background: var(--colors-gray-200);
+        color: var(--colors-gray-800);
+      }
+    }
+  }
+}

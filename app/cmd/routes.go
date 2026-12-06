@@ -206,6 +206,8 @@ func routes(r *web.Engine) *web.Engine {
 		ui.Put("/_api/admin/webhook/:id", handlers.UpdateWebhook())
 		ui.Delete("/_api/admin/webhook/:id", handlers.DeleteWebhook())
 		ui.Post("/_api/admin/webhook/test/:id", handlers.TestWebhook())
+		ui.Get("/_api/admin/webhook/deliveries/:id", handlers.ListWebhookDeliveries())
+		ui.Post("/_api/admin/webhook/replay/:id/:deliveryId", handlers.ReplayWebhookDelivery())
 		ui.Post("/_api/admin/webhook/preview", handlers.PreviewWebhook())
 		ui.Get("/_api/admin/webhook/props/:type", handlers.GetWebhookProps())
 		ui.Post("/_api/admin/settings/general", handlers.UpdateSettings())

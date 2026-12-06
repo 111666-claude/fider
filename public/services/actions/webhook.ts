@@ -1,5 +1,5 @@
 import { http, Result, StringObject } from "@fider/services"
-import { WebhookData, WebhookPreviewResult, WebhookTriggerResult, WebhookType } from "@fider/models"
+import { WebhookData, WebhookDelivery, WebhookPreviewResult, WebhookTriggerResult, WebhookType } from "@fider/models"
 
 export const createWebhook = async (data: WebhookData): Promise<Result<{ id: number }>> => {
   return await http.post(`/_api/admin/webhook`, data)
@@ -23,4 +23,17 @@ export const previewWebhook = async (type: WebhookType, url: string, content: st
 
 export const getWebhookHelp = async (type: WebhookType): Promise<Result<StringObject>> => {
   return await http.get(`/_api/admin/webhook/props/${type}`)
+}
+
+export const listWebhookDeliveries = async (id: number): Promise<Result<WebhookDelivery[]>> => {
+  const result = await http.get<{ deliveries: WebhookDelivery[] }>(`/_api/admin/webhook/deliveries/${id}`)
+  return {
+    ok: result.ok,
+    data: result.ok ? result.data.deliveries : [],
+    error: result.error,
+  }
+}
+
+export const replayWebhookDelivery = async (webhookId: number, deliveryId: number): Promise<Result<WebhookDelivery>> => {
+  return await http.post(`/_api/admin/webhook/replay/${webhookId}/${deliveryId}`)
 }
