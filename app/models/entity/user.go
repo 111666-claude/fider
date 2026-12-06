@@ -20,6 +20,11 @@ type User struct {
 	Status        enum.UserStatus `json:"status"`
 	IsTrusted     bool            `json:"isTrusted"`
 	SecurityStamp string          `json:"-"`
+	// DigestEnabled/DigestTimezone are populated by the subscriber query from
+	// user_settings so notification tasks can route email recipients into the
+	// daily digest without a second bus round-trip. They are never serialized.
+	DigestEnabled  bool   `json:"-"`
+	DigestTimezone string `json:"-"`
 }
 
 // HasProvider returns true if current user has registered with given provider

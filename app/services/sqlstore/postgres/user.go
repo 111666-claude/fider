@@ -104,6 +104,8 @@ func deleteCurrentUser(ctx context.Context, c *cmd.DeleteCurrentUser) error {
 			{"post_votes", "user_id"},
 			{"post_subscribers", "user_id"},
 			{"email_verifications", "user_id"},
+			{"digest_deliveries", "user_id"},
+			{"digest_events", "user_id"},
 		}
 
 		for _, table := range tables {
@@ -241,6 +243,10 @@ func getCurrentUserSettings(ctx context.Context, q *query.GetCurrentUserSettings
 				}
 			}
 		}
+
+		// Daily digest preferences default to off and UTC.
+		q.Result[enum.DigestSettingEnabled] = "0"
+		q.Result[enum.DigestSettingTimezone] = enum.DigestDefaultTimezone
 
 		for _, s := range settings {
 			q.Result[s.Key] = s.Value

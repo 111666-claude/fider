@@ -73,6 +73,17 @@ func TestValidSettings(t *testing.T) {
 		{
 			enum.NotificationEventNewComment.UserSettingsKeyName: enum.NotificationEventNewComment.DefaultSettingValue,
 		},
+		{
+			enum.DigestSettingEnabled:  "1",
+			enum.DigestSettingTimezone: "America/New_York",
+		},
+		{
+			enum.DigestSettingEnabled:  "0",
+			enum.DigestSettingTimezone: enum.DigestDefaultTimezone,
+		},
+		{
+			enum.DigestSettingTimezone: "Asia/Shanghai",
+		},
 	} {
 		action := actions.NewUpdateUserSettings()
 		action.Name = "John Snow"
@@ -85,5 +96,28 @@ func TestValidSettings(t *testing.T) {
 
 		ExpectSuccess(result)
 		Expect(action.Avatar.BlobKey).Equals("jon.png")
+	}
+}
+
+func TestInvalidDigestSettings(t *testing.T) {
+	RegisterT(t)
+
+	for _, settings := range []map[string]string{
+		{enum.DigestSettingEnabled: "true"},
+		{enum.DigestSettingEnabled: "2"},
+		{enum.DigestSettingTimezone: "Not/ARealZone"},
+		{enum.DigestSettingTimezone: ""},
+		{enum.DigestSettingEnabled: "1", enum.DigestSettingTimezone: "Mars/Olympus_Mons"},
+	} {
+		action := actions.NewUpdateUserSettings()
+		action.Name = "John Snow"
+		action.AvatarType = enum.AvatarTypeGravatar
+		action.Settings = settings
+
+		result := action.Validate(context.Background(), &entity.User{
+			AvatarBlobKey: "jon.png",
+		})
+
+		ExpectFailed(result, "settings")
 	}
 }

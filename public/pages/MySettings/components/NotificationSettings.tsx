@@ -1,4 +1,4 @@
-import React, { useState } from "react"
+import React from "react"
 
 import { UserSettings } from "@fider/models"
 import { Toggle, Field } from "@fider/components"
@@ -18,21 +18,19 @@ const EmailChannel: Channel = 2
 
 export const NotificationSettings = (props: NotificationSettingsProps) => {
   const fider = useFider()
-  const [userSettings, setUserSettings] = useState(props.userSettings)
 
   const isEnabled = (settingsKey: string, channel: Channel): boolean => {
-    if (settingsKey in userSettings) {
-      return (parseInt(userSettings[settingsKey], 10) & channel) > 0
+    if (settingsKey in props.userSettings) {
+      return (parseInt(props.userSettings[settingsKey], 10) & channel) > 0
     }
     return false
   }
 
   const toggle = async (settingsKey: string, channel: Channel) => {
     const nextSettings = {
-      ...userSettings,
-      [settingsKey]: (parseInt(userSettings[settingsKey], 10) ^ channel).toString(),
+      ...props.userSettings,
+      [settingsKey]: (parseInt(props.userSettings[settingsKey], 10) ^ channel).toString(),
     }
-    setUserSettings(nextSettings)
     props.settingsChanged(nextSettings)
   }
 

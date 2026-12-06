@@ -76,6 +76,18 @@ func notifyAboutNewPost(name string, post *entity.Post, skipUserID int) worker.T
 		baseURL, logoURL := web.BaseURL(c), web.LogoURL(c)
 
 		content := contentString.SanitizeMentions()
+
+		// Digest opt-in users get this event queued for their daily summary
+		// instead of receiving the immediate per-event email.
+		tenantID := 0
+		if tenant != nil {
+			tenantID = tenant.ID
+		}
+		byEmail.mention = routeDigestEmailRecipients(c, tenantID, post, enum.DigestEventMention,
+			fmt.Sprintf("post:%d:mention", post.ID), author, content, post.CreatedAt, byEmail.mention)
+		byEmail.general = routeDigestEmailRecipients(c, tenantID, post, enum.DigestEventNewPost,
+			fmt.Sprintf("post:%d:new_post", post.ID), author, content, post.CreatedAt, byEmail.general)
+
 		sendEmailNotifications(c, author, post, toRecipients(byEmail.mention), content, "email.new_mention.text", "new_comment")
 
 		if len(byEmail.general) > 0 {
@@ -163,6 +175,13 @@ func NotifyAboutUpdatedPost(post *entity.Post) worker.Task {
 		if err := logMentionNotifications(c, onWeb, byEmail, 0, post.ID); err != nil {
 			return c.Failure(err)
 		}
+
+		tenantID := 0
+		if t := c.Tenant(); t != nil {
+			tenantID = t.ID
+		}
+		byEmail.mention = routeDigestEmailRecipients(c, tenantID, post, enum.DigestEventMention,
+			fmt.Sprintf("post:%d:mention", post.ID), author, contentString.SanitizeMentions(), post.CreatedAt, byEmail.mention)
 
 		sendEmailNotifications(c, author, post, toRecipients(byEmail.mention), contentString.SanitizeMentions(), "email.new_mention.text", "new_comment")
 

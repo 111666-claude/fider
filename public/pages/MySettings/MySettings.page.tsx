@@ -5,6 +5,7 @@ import { Modal, Form, Button, PageTitle, Input, Select, SelectOption, ImageUploa
 import { UserSettings, UserAvatarType, ImageUpload } from "@fider/models"
 import { Failure, actions, Fider, navigator } from "@fider/services"
 import { NotificationSettings } from "./components/NotificationSettings"
+import { DigestSettings } from "./components/DigestSettings"
 import { APIKeyForm } from "./components/APIKeyForm"
 import { DangerZone } from "./components/DangerZone"
 import { i18n } from "@lingui/core"
@@ -210,7 +211,9 @@ export default class MySettingsPage extends React.Component<MySettingsPageProps,
                 )}
               </Select>
 
-              <NotificationSettings userSettings={this.props.userSettings} settingsChanged={this.setNotificationSettings} />
+              <NotificationSettings userSettings={this.state.userSettings} settingsChanged={this.setNotificationSettings} />
+
+              <DigestSettings userSettings={this.state.userSettings} settingsChanged={this.setNotificationSettings} />
 
               <Button variant="primary" onClick={this.confirm}>
                 <Trans id="action.save">Save</Trans>

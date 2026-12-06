@@ -90,6 +90,20 @@ func notifyAboutNewComment(name string, comment *entity.Comment, post *entity.Po
 		}
 
 		content := contentString.SanitizeMentions()
+
+		// Digest opt-in users get these events queued for their daily summary
+		// instead of receiving the immediate per-event emails.
+		tenantID := 0
+		if t := c.Tenant(); t != nil {
+			tenantID = t.ID
+		}
+		byEmail.reply = routeDigestEmailRecipients(c, tenantID, post, enum.DigestEventNewComment,
+			fmt.Sprintf("comment:%d:reply", comment.ID), author, content, comment.CreatedAt, byEmail.reply)
+		byEmail.mention = routeDigestEmailRecipients(c, tenantID, post, enum.DigestEventMention,
+			fmt.Sprintf("comment:%d:mention", comment.ID), author, content, comment.CreatedAt, byEmail.mention)
+		byEmail.general = routeDigestEmailRecipients(c, tenantID, post, enum.DigestEventNewComment,
+			fmt.Sprintf("comment:%d:new_comment", comment.ID), author, content, comment.CreatedAt, byEmail.general)
+
 		sendEmailNotifications(c, author, post, toRecipients(byEmail.reply), content, "email.new_reply.text", "new_comment")
 		sendEmailNotifications(c, author, post, toRecipients(byEmail.mention), content, "email.new_mention.text", "new_comment")
 		sendEmailNotifications(c, author, post, toRecipients(byEmail.general), content, "email.new_comment.text", "new_comment")
@@ -181,6 +195,13 @@ func NotifyAboutUpdatedComment(post *entity.Post, comment *entity.Comment) worke
 		if err := logMentionNotifications(c, onWeb, byEmail, comment.ID, 0); err != nil {
 			return c.Failure(err)
 		}
+
+		tenantID := 0
+		if t := c.Tenant(); t != nil {
+			tenantID = t.ID
+		}
+		byEmail.mention = routeDigestEmailRecipients(c, tenantID, post, enum.DigestEventMention,
+			fmt.Sprintf("comment:%d:mention", comment.ID), author, contentString.SanitizeMentions(), comment.CreatedAt, byEmail.mention)
 
 		sendEmailNotifications(c, author, post, toRecipients(byEmail.mention), contentString.SanitizeMentions(), "email.new_mention.text", "new_comment")
 

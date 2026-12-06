@@ -65,6 +65,20 @@ func (action *UpdateUserSettings) Validate(ctx context.Context, user *entity.Use
 
 	if action.Settings != nil {
 		for k, v := range action.Settings {
+			// User-level daily digest preferences.
+			if k == enum.DigestSettingEnabled {
+				if v != "0" && v != "1" {
+					result.AddFieldFailure("settings", i18n.T(ctx, "validation.invalidvalue", i18n.Params{"name": k}, i18n.Params{"value": v}))
+				}
+				continue
+			}
+			if k == enum.DigestSettingTimezone {
+				if len(v) > 100 || !enum.ValidDigestTimezone(v) {
+					result.AddFieldFailure("settings", i18n.T(ctx, "validation.invalidvalue", i18n.Params{"name": k}, i18n.Params{"value": v}))
+				}
+				continue
+			}
+
 			ok := false
 			for _, e := range enum.AllNotificationEvents {
 				if e.UserSettingsKeyName == k {

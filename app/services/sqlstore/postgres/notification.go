@@ -188,15 +188,29 @@ func getActiveSubscribers(ctx context.Context, q *query.GetActiveSubscribers) er
 			supressionCondition = "AND u.email_supressed_at IS NULL"
 		}
 
+		// The digest preference keys are constants interpolated into the SQL
+		// (they are not user input); the suppression clause is channel-dependent.
+		digestJoinArgs := []any{enum.DigestSettingEnabled, enum.DigestSettingTimezone, supressionCondition}
+
 		// If the event doesn't require a subscription, notify everyone
 		if len(q.Event.RequiresSubscriptionUserRoles) == 0 {
 			err = trx.Select(&users, fmt.Sprintf(`
-				SELECT DISTINCT u.id, u.name, u.email, u.tenant_id, u.role, u.status
+				SELECT DISTINCT u.id, u.name, u.email, u.tenant_id, u.role, u.status,
+					(digest_set.value = '1') AS digest_enabled,
+					COALESCE(digest_tz.value, '') AS digest_timezone
 				FROM users u
 				LEFT JOIN user_settings set
 				ON set.user_id = u.id
 				AND set.tenant_id = u.tenant_id
 				AND set.key = $1
+				LEFT JOIN user_settings digest_set
+				ON digest_set.user_id = u.id
+				AND digest_set.tenant_id = u.tenant_id
+				AND digest_set.key = '%s'
+				LEFT JOIN user_settings digest_tz
+				ON digest_tz.user_id = u.id
+				AND digest_tz.tenant_id = u.tenant_id
+				AND digest_tz.key = '%s'
 				WHERE u.tenant_id = $2
 				AND u.status = $5
 				%s
@@ -204,7 +218,7 @@ func getActiveSubscribers(ctx context.Context, q *query.GetActiveSubscribers) er
 					(set.value IS NULL AND u.role = ANY($3))
 					OR CAST(set.value AS integer) & $4 > 0
 				)
-				ORDER by u.id`, supressionCondition),
+				ORDER by u.id`, digestJoinArgs...),
 				q.Event.UserSettingsKeyName,
 				tenant.ID,
 				pq.Array(q.Event.DefaultEnabledUserRoles),
@@ -214,7 +228,9 @@ func getActiveSubscribers(ctx context.Context, q *query.GetActiveSubscribers) er
 		} else {
 			// If the event requires a subscription, notify only those who subscribed
 			err = trx.Select(&users, fmt.Sprintf(`
-				SELECT DISTINCT u.id, u.name, u.email, u.tenant_id, u.role, u.status
+				SELECT DISTINCT u.id, u.name, u.email, u.tenant_id, u.role, u.status,
+					(digest_set.value = '1') AS digest_enabled,
+					COALESCE(digest_tz.value, '') AS digest_timezone
 				FROM users u
 				LEFT JOIN post_subscribers sub
 				ON sub.user_id = u.id
@@ -224,6 +240,14 @@ func getActiveSubscribers(ctx context.Context, q *query.GetActiveSubscribers) er
 				ON set.user_id = u.id
 				AND set.key = $3
 				AND set.tenant_id = u.tenant_id
+				LEFT JOIN user_settings digest_set
+				ON digest_set.user_id = u.id
+				AND digest_set.tenant_id = u.tenant_id
+				AND digest_set.key = '%s'
+				LEFT JOIN user_settings digest_tz
+				ON digest_tz.user_id = u.id
+				AND digest_tz.tenant_id = u.tenant_id
+				AND digest_tz.key = '%s'
 				WHERE u.tenant_id = $4
 				AND u.status = $8
 				%s
@@ -232,7 +256,7 @@ func getActiveSubscribers(ctx context.Context, q *query.GetActiveSubscribers) er
 					(set.value IS NULL AND u.role = ANY($5))
 					OR CAST(set.value AS integer) & $6 > 0
 				)
-				ORDER by u.id`, supressionCondition),
+				ORDER by u.id`, digestJoinArgs...),
 				q.Number,
 				enum.SubscriberActive,
 				q.Event.UserSettingsKeyName,

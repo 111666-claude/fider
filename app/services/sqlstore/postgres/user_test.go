@@ -327,6 +327,8 @@ func TestUserStorage_DefaultUserSettings(t *testing.T) {
 		enum.NotificationEventNewComment.UserSettingsKeyName:       enum.NotificationEventNewComment.DefaultSettingValue,
 		enum.NotificationEventChangeStatus.UserSettingsKeyName:     enum.NotificationEventChangeStatus.DefaultSettingValue,
 		enum.NotificationEventAwaitingApproval.UserSettingsKeyName: enum.NotificationEventAwaitingApproval.DefaultSettingValue,
+		enum.DigestSettingEnabled:                                  "0",
+		enum.DigestSettingTimezone:                                 enum.DigestDefaultTimezone,
 	})
 
 	err = bus.Dispatch(aryaStarkCtx, getSettings)
@@ -335,6 +337,8 @@ func TestUserStorage_DefaultUserSettings(t *testing.T) {
 		enum.NotificationEventChangeStatus.UserSettingsKeyName: enum.NotificationEventChangeStatus.DefaultSettingValue,
 		enum.NotificationEventMention.UserSettingsKeyName:      enum.NotificationEventMention.DefaultSettingValue,
 		enum.NotificationEventNewComment.UserSettingsKeyName:   enum.NotificationEventNewComment.DefaultSettingValue,
+		enum.DigestSettingEnabled:                              "0",
+		enum.DigestSettingTimezone:                             enum.DigestDefaultTimezone,
 	})
 }
 
@@ -359,6 +363,8 @@ func TestUserStorage_SaveGetUserSettings(t *testing.T) {
 		enum.NotificationEventChangeStatus.UserSettingsKeyName: "1",
 		enum.NotificationEventMention.UserSettingsKeyName:      enum.NotificationEventMention.DefaultSettingValue,
 		enum.NotificationEventNewComment.UserSettingsKeyName:   enum.NotificationEventNewComment.DefaultSettingValue,
+		enum.DigestSettingEnabled:                              "0",
+		enum.DigestSettingTimezone:                             enum.DigestDefaultTimezone,
 	})
 
 	err = bus.Dispatch(aryaStarkCtx, &cmd.UpdateCurrentUserSettings{Settings: nil})

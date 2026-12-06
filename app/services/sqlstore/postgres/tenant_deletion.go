@@ -114,6 +114,8 @@ func getTenantOwner(ctx context.Context, q *query.GetTenantOwner) error {
 // so deletes respect the composite (id, tenant_id) foreign keys (all NO ACTION, no CASCADE).
 // `reactions` is handled separately first because it has no tenant_id column.
 var tenantScopedTables = []string{
+	"digest_deliveries",
+	"digest_events",
 	"attachments",
 	"mention_notifications",
 	"notifications",

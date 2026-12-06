@@ -2,6 +2,7 @@ package tasks
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/getfider/fider/app/models/cmd"
 	"github.com/getfider/fider/app/models/dto"
@@ -58,14 +59,30 @@ func NotifyAboutStatusChange(post *entity.Post, prevStatus enum.PostStatus) work
 			duplicate = linkWithText(post.Response.Original.Title, baseURL, "/posts/%d/%s", post.Response.Original.Number, post.Response.Original.Slug)
 		}
 
-		to := make([]dto.Recipient, 0)
+		tenant := c.Tenant()
+
+		emailRecipients := make([]*entity.User, 0, len(users))
 		for _, user := range users {
 			if user.ID != author.ID {
-				to = append(to, dto.NewRecipient(user.Name, user.Email, dto.Props{}))
+				emailRecipients = append(emailRecipients, user)
 			}
 		}
 
-		tenant := c.Tenant()
+		// Digest opt-in users get the status change queued for their daily
+		// summary instead of the immediate status-change email.
+		tenantID := 0
+		if tenant != nil {
+			tenantID = tenant.ID
+		}
+		excerpt := ""
+		if post.Response != nil {
+			excerpt = post.Response.Text
+		}
+		emailRecipients = routeDigestEmailRecipients(c, tenantID, post, enum.DigestEventStatusChanged,
+			fmt.Sprintf("post:%d:status:%d", post.ID, post.Status), author, excerpt, time.Now(), emailRecipients)
+
+		to := toRecipients(emailRecipients)
+
 		logoURL := web.LogoURL(c)
 
 		props := dto.Props{

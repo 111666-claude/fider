@@ -20,6 +20,8 @@ func Create(ctx context.Context) (*bytes.Buffer, error) {
 	for _, tableName := range []string{
 		"attachments",
 		"comments",
+		"digest_deliveries",
+		"digest_events",
 		"email_verifications",
 		"notifications",
 		"oauth_providers",
