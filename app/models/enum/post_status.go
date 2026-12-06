@@ -58,3 +58,10 @@ func (status PostStatus) Name() string {
 	}
 	return "unknown"
 }
+
+// ParsePostStatus converts a status name (as sent over the API) into a PostStatus.
+// It returns false for unknown names instead of silently mapping them to zero.
+func ParsePostStatus(name string) (PostStatus, bool) {
+	status, ok := postStatusNames[name]
+	return status, ok
+}

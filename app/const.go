@@ -5,6 +5,10 @@ import "errors"
 // ErrNotFound represents an object not found error
 var ErrNotFound = errors.New("object not found")
 
+// ErrConflict represents a conflicting state, e.g. a post already having a pending
+// scheduled status change, or the post having been manually changed before execution.
+var ErrConflict = errors.New("conflicting state")
+
 // InvitePlaceholder represents the placeholder used by members to invite other users
 var InvitePlaceholder = "%invite%"
 

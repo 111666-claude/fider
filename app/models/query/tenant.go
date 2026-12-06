@@ -91,6 +91,15 @@ type GetTenantByCancelKey struct {
 	Result *entity.Tenant
 }
 
+// GetTenantByID returns a tenant by its primary key. Used by background jobs that
+// operate cross-tenant and therefore have no tenant in their context.
+type GetTenantByID struct {
+	TenantID int
+
+	// Output
+	Result *entity.Tenant
+}
+
 // GetTenantOwner returns the account owner: the active Administrator with the lowest
 // users.id (the user that created the tenant at signup).
 type GetTenantOwner struct {

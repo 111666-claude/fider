@@ -138,6 +138,12 @@ func (s *Server) ExecutePostAsJSON(handler web.HandlerFunc, body string) (int, *
 	return code, toJSONQuery(response)
 }
 
+// ExecuteDelete executes given handler as DELETE and return response
+func (s *Server) ExecuteDelete(handler web.HandlerFunc) (int, *httptest.ResponseRecorder) {
+	s.context.Request.Method = "DELETE"
+	return s.Execute(handler)
+}
+
 // ExecuteAsPage given handler and return page props
 func (s *Server) ExecuteAsPage(handler web.HandlerFunc) (int, *web.Props) {
 	code, response := s.Execute(handler)

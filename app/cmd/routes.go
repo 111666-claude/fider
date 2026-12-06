@@ -263,6 +263,11 @@ func routes(r *web.Engine) *web.Engine {
 
 		membersApi.Use(middlewares.IsAuthorized(enum.RoleCollaborator, enum.RoleAdministrator))
 		membersApi.Put("/api/v1/posts/:number/status", apiv1.SetResponse())
+
+		// One-time scheduled status changes for individual posts (staff only)
+		membersApi.Post("/api/v1/posts/:number/scheduled-status", apiv1.ScheduleStatusChange())
+		membersApi.Get("/api/v1/posts/:number/scheduled-status", apiv1.GetScheduledStatusChanges())
+		membersApi.Delete("/api/v1/posts/:number/scheduled-status/:scheduleId", apiv1.CancelScheduledStatusChange())
 	}
 
 	// Operations used to manage a site
