@@ -290,6 +290,10 @@ func routes(r *web.Engine) *web.Engine {
 		staffApi.Use(middlewares.BlockLockedTenants())
 		staffApi.Post("/api/v1/posts/:number/tags/:slug", apiv1.AssignTag())
 		staffApi.Delete("/api/v1/posts/:number/tags/:slug", apiv1.UnassignTag())
+
+		// Roadmap stage capacity and waitlist (staff read; capacity is admin-only below)
+		staffApi.Get("/api/v1/roadmap/capacities", apiv1.GetRoadmapCapacities())
+		staffApi.Get("/api/v1/roadmap/waitlist", apiv1.GetRoadmapWaitlist())
 	}
 
 	// Operations used to manage a site
@@ -318,6 +322,10 @@ func routes(r *web.Engine) *web.Engine {
 
 		adminApi.Use(middlewares.BlockLockedTenants())
 		adminApi.Delete("/api/v1/posts/:number", apiv1.DeletePost())
+
+		// Optional per-stage roadmap capacity and its waitlist.
+		adminApi.Put("/api/v1/roadmap/stages/:status/capacity", apiv1.SetRoadmapCapacity())
+		adminApi.Delete("/api/v1/roadmap/stages/:status/capacity", apiv1.RemoveRoadmapCapacity())
 	}
 
 	return r

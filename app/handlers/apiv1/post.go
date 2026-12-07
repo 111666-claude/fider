@@ -230,7 +230,18 @@ func SetResponse() web.HandlerFunc {
 
 		c.Enqueue(tasks.NotifyAboutStatusChange(getPost.Result, prevStatus))
 
-		return c.Ok(web.Map{})
+		// Surface capacity/waitlist outcome so clients can tell whether the
+		// post entered the stage or was queued, and whether a promotion happened.
+		result := web.Map{}
+		if response, ok := command.(*cmd.SetPostResponse); ok {
+			result["admitted"] = response.Admitted
+			result["waitlisted"] = response.Waitlisted
+			result["waitlistPosition"] = response.WaitlistPosition
+			result["promoted"] = response.Promoted
+			result["promotedPostId"] = response.PromotedPostID
+		}
+
+		return c.Ok(result)
 	}
 }
 

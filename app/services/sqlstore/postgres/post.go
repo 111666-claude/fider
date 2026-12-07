@@ -143,16 +143,57 @@ func setPostResponse(ctx context.Context, c *cmd.SetPostResponse) error {
 			return errors.New("Use MarkAsDuplicate to change an post status to Duplicate")
 		}
 
+		prevStatus := c.Post.Status
+		targetStatus := c.Status
+
+		// Lock every capped stage involved in this transition (entry and/or
+		// exit) in a stable order. This serializes capacity decisions per stage
+		// so concurrent status changes can never over-occupy a stage, and the
+		// lock order avoids deadlocks on cross-stage moves.
+		var involvedStages []enum.PostStatus
+		if prevStatus != targetStatus {
+			involvedStages = []enum.PostStatus{prevStatus, targetStatus}
+		}
+		capacities, err := lockStageCapacities(trx, tenant.ID, involvedStages...)
+		if err != nil {
+			return err
+		}
+		// A nil capacity means the stage has no cap (no row or NULL capacity)
+		// and the legacy unlimited path applies.
+		targetCapacity := capacities[targetStatus]
+		prevCapacity := capacities[prevStatus]
+
+		// When entering a capped stage, atomically decide whether a slot is
+		// available. The row lock above makes the count-and-occupy decision
+		// atomic with respect to every other transition into/out of the stage.
+		waitlisted := false
+		if targetCapacity != nil {
+			occupied, err := countStageOccupants(trx, tenant.ID, targetStatus)
+			if err != nil {
+				return err
+			}
+			if occupied >= *targetCapacity {
+				waitlisted = true
+			}
+		}
+
 		respondedAt := time.Now()
 		if c.Post.Status == c.Status && c.Post.Response != nil {
 			respondedAt = c.Post.Response.RespondedAt
 		}
 
-		_, err := trx.Execute(`
+		// A full stage does not receive the post: it keeps its current status
+		// while its queue entry records the requested stage.
+		statusToWrite := targetStatus
+		if waitlisted {
+			statusToWrite = prevStatus
+		}
+
+		_, err = trx.Execute(`
 		UPDATE posts
 		SET response = $3, original_id = NULL, response_date = $4, response_user_id = $5, status = $6
 		WHERE id = $1 and tenant_id = $2
-		`, c.Post.ID, tenant.ID, c.Text, respondedAt, user.ID, c.Status)
+		`, c.Post.ID, tenant.ID, c.Text, respondedAt, user.ID, statusToWrite)
 		if err != nil {
 			return errors.Wrap(err, "failed to update post's response")
 		}
@@ -164,7 +205,42 @@ func setPostResponse(ctx context.Context, c *cmd.SetPostResponse) error {
 			}
 		}
 
-		c.Post.Status = c.Status
+		if waitlisted {
+			position, err := enqueuePostToWaitlist(trx, tenant.ID, c.Post.ID, targetStatus)
+			if err != nil {
+				return err
+			}
+			c.Waitlisted = true
+			c.Admitted = false
+			c.WaitlistPosition = position
+		} else {
+			c.Waitlisted = false
+			c.Admitted = true
+			c.WaitlistPosition = 0
+			// A direct admission (e.g. a queued post retried once a slot is
+			// free) closes any active queue entry for this post+stage.
+			if targetCapacity != nil {
+				if err := closeWaitlistEntry(trx, tenant.ID, c.Post.ID, targetStatus); err != nil {
+					return err
+				}
+			}
+		}
+
+		// Moving a post out of a capped stage frees exactly one slot; promote
+		// the stable FIFO head. The stage lock and the promoted_at guard make
+		// this idempotent under duplicate/replayed status events.
+		if prevCapacity != nil && prevStatus != targetStatus {
+			promotedPostIDs, err := fillStageToCapacity(trx, tenant.ID, prevStatus, *prevCapacity)
+			if err != nil {
+				return err
+			}
+			if len(promotedPostIDs) > 0 {
+				c.Promoted = true
+				c.PromotedPostID = promotedPostIDs[0]
+			}
+		}
+
+		c.Post.Status = statusToWrite
 		c.Post.Response = &entity.PostResponse{
 			Text:        c.Text,
 			RespondedAt: respondedAt,
@@ -176,6 +252,7 @@ func setPostResponse(ctx context.Context, c *cmd.SetPostResponse) error {
 
 func markPostAsDuplicate(ctx context.Context, c *cmd.MarkPostAsDuplicate) error {
 	return using(ctx, func(trx *dbx.Trx, tenant *entity.Tenant, user *entity.User) error {
+		previousStatus := c.Post.Status
 		respondedAt := time.Now()
 		if c.Post.Status == enum.PostDuplicate && c.Post.Response != nil {
 			respondedAt = c.Post.Response.RespondedAt
@@ -201,6 +278,21 @@ func markPostAsDuplicate(ctx context.Context, c *cmd.MarkPostAsDuplicate) error 
 		`, c.Post.ID, tenant.ID, c.Original.ID, respondedAt, user.ID, enum.PostDuplicate)
 		if err != nil {
 			return errors.Wrap(err, "failed to update post's response")
+		}
+
+		// Marking a post as duplicate is another way of leaving a capped roadmap
+		// stage: free the slot and promote the stable waitlist head, using the
+		// same locked, idempotent path as a regular status transition.
+		if previousStatus != enum.PostDuplicate {
+			capacities, err := lockStageCapacities(trx, tenant.ID, previousStatus)
+			if err != nil {
+				return err
+			}
+			if capacity := capacities[previousStatus]; capacity != nil {
+				if _, err := fillStageToCapacity(trx, tenant.ID, previousStatus, *capacity); err != nil {
+					return err
+				}
+			}
 		}
 
 		c.Post.Status = enum.PostDuplicate

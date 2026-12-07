@@ -70,6 +70,10 @@ func (s Service) Init() {
 	bus.AddHandler(setPostResponse)
 	bus.AddHandler(postIsReferenced)
 
+	bus.AddHandler(setRoadmapStageCapacity)
+	bus.AddHandler(getRoadmapStageCapacities)
+	bus.AddHandler(getRoadmapWaitlist)
+
 	bus.AddHandler(setAttachments)
 	bus.AddHandler(getAttachments)
 	bus.AddHandler(uploadImage)

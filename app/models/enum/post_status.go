@@ -39,6 +39,32 @@ var postStatusNames = map[string]PostStatus{
 	"deleted":   PostDeleted,
 }
 
+// RoadmapStageStatuses are the post statuses rendered as columns on the Roadmap
+// page: planned ("this quarter"), started (in progress) and completed.
+var RoadmapStageStatuses = []PostStatus{PostPlanned, PostStarted, PostCompleted}
+
+// IsRoadmapStage reports whether the status is one of the Roadmap columns that
+// can carry an optional capacity and waitlist.
+func (status PostStatus) IsRoadmapStage() bool {
+	for _, stage := range RoadmapStageStatuses {
+		if stage == status {
+			return true
+		}
+	}
+	return false
+}
+
+// ParseRoadmapStage parses a Roadmap stage name such as "planned", "started" or
+// "completed". It returns false for any other status name.
+func ParseRoadmapStage(name string) (PostStatus, bool) {
+	for _, stage := range RoadmapStageStatuses {
+		if postStatusIDs[stage] == name {
+			return stage, true
+		}
+	}
+	return PostOpen, false
+}
+
 // MarshalText returns the Text version of the post status
 func (status PostStatus) MarshalText() ([]byte, error) {
 	return []byte(postStatusIDs[status]), nil

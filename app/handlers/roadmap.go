@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/http"
 
+	"github.com/getfider/fider/app/models/enum"
 	"github.com/getfider/fider/app/models/query"
 	"github.com/getfider/fider/app/pkg/bus"
 	"github.com/getfider/fider/app/pkg/env"
@@ -27,16 +28,20 @@ func RoadmapPage() web.HandlerFunc {
 			startedPosts := &query.SearchPosts{View: "started", Limit: "10"}
 			completedPosts := &query.SearchPosts{View: "completed", Limit: "10"}
 			getAllTags := &query.GetAllTags{}
+			capacities := &query.GetRoadmapStageCapacities{}
+			plannedWaitlist := &query.GetRoadmapWaitlist{Status: enum.PostPlanned}
 
-			if err := bus.Dispatch(c, plannedPosts, startedPosts, completedPosts, getAllTags); err != nil {
+			if err := bus.Dispatch(c, plannedPosts, startedPosts, completedPosts, getAllTags, capacities, plannedWaitlist); err != nil {
 				return c.Failure(err)
 			}
 
 			props.Data = web.Map{
-				"plannedPosts":   plannedPosts.Result,
-				"startedPosts":   startedPosts.Result,
-				"completedPosts": completedPosts.Result,
-				"tags":           getAllTags.Result,
+				"plannedPosts":    plannedPosts.Result,
+				"startedPosts":    startedPosts.Result,
+				"completedPosts":  completedPosts.Result,
+				"tags":            getAllTags.Result,
+				"stageCapacities": capacities.Result,
+				"plannedWaitlist": plannedWaitlist.Result,
 			}
 		}
 
