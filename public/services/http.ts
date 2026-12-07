@@ -6,8 +6,21 @@ export interface ErrorItem {
   message: string
 }
 
+// VersionConflictInfo is the structured 409 body returned by conditional
+// post writes when the client's revision is stale.
+export interface VersionConflictInfo {
+  code: string
+  expectedVersion?: number
+  currentVersion?: number
+  version?: number
+  retryable?: boolean
+  post?: unknown
+  currentPost?: unknown
+}
+
 export interface Failure {
   errors?: ErrorItem[]
+  conflict?: VersionConflictInfo
 }
 
 export interface Result<T = void> {
@@ -44,12 +57,26 @@ async function toResult<T>(response: Response): Promise<Result<T>> {
     notify.error(i18n._({ id: "error.http.forbidden", message: "You are not authorized to perform this operation." }))
   }
 
+  const error: Failure = {
+    errors: body.errors,
+  }
+
+  if (response.status === 409 && body && (body.code === "version_conflict" || body.error === "version_conflict")) {
+    error.conflict = {
+      code: body.code ?? body.error ?? "version_conflict",
+      expectedVersion: body.expectedVersion,
+      currentVersion: body.currentVersion,
+      version: body.version ?? body.currentVersion,
+      retryable: body.retryable !== false,
+      post: body.post ?? body.currentPost,
+      currentPost: body.currentPost ?? body.post,
+    }
+  }
+
   return {
     ok: false,
     data: body as T,
-    error: {
-      errors: body.errors,
-    },
+    error,
   }
 }
 async function request<T>(url: string, method: "GET" | "POST" | "PUT" | "DELETE", body?: any): Promise<Result<T>> {

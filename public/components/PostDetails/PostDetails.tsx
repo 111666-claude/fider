@@ -108,6 +108,9 @@ export const PostDetails: React.FC<PostDetailsProps> = (props) => {
   })
   const [highlightedComment, setHighlightedComment] = useState<number | undefined>(undefined)
   const [error, setError] = useState<Failure | undefined>(undefined)
+  // Set when a version-conditioned save is rejected with 409; carries the
+  // server's current revision/post so the editor can retry or reload.
+  const [versionConflict, setVersionConflict] = useState<Failure["conflict"]>(undefined)
   const fider = useFider()
 
   // Fetch data if not provided initially
@@ -247,20 +250,49 @@ export const PostDetails: React.FC<PostDetailsProps> = (props) => {
 
   const saveChanges = async () => {
     if (!post) return
-    const result = await actions.updatePost(post.number, newTitle, newDescription, attachments)
+    const result = await actions.updatePost(post.number, newTitle, newDescription, attachments, post.version)
     if (result.ok) {
       setEditMode(false)
-      // Update local state with new values
+      setError(undefined)
+      setVersionConflict(undefined)
+      // Update local state with new values and the revision returned by the API.
       setPost({
         ...post,
         title: newTitle,
         description: newDescription,
+        version: result.data?.version ?? (post.version != null ? post.version + 1 : post.version),
       })
       notify.success(<Trans id="showpost.save.success">Post updated successfully</Trans>)
       props.onDataChanged?.() // Notify parent that data changed
     } else {
       setError(result.error)
+      if (result.error?.conflict) {
+        const conflict = result.error.conflict
+        const latest = (conflict.post ?? conflict.currentPost) as Post | undefined
+        // Adopt the server's current revision/state so the next Save carries the
+        // matching version; the editor's typed title/description are kept so the
+        // editor can review and deliberately retry on top of the latest version.
+        if (latest && typeof latest.version === "number") {
+          setPost({ ...post, ...latest })
+        } else if (typeof conflict.currentVersion === "number") {
+          setPost({ ...post, version: conflict.currentVersion })
+        }
+        setVersionConflict(conflict)
+        notify.error(
+          t({
+            id: "showpost.edit.conflict.notification",
+            message: "This feedback was changed by someone else while you were editing. The latest version is loaded; review your changes and save again.",
+          })
+        )
+      }
     }
+  }
+
+  // Discard the editor's unsaved text and reload the server's latest content.
+  const reloadLatestVersion = async () => {
+    await refreshPost()
+    setError(undefined)
+    setVersionConflict(undefined)
   }
 
   const canDeletePost = () => {
@@ -274,10 +306,13 @@ export const PostDetails: React.FC<PostDetailsProps> = (props) => {
 
   const cancelEdit = () => {
     setError(undefined)
+    setVersionConflict(undefined)
     setEditMode(false)
   }
 
   const startEdit = () => {
+    setError(undefined)
+    setVersionConflict(undefined)
     setEditMode(true)
   }
 
@@ -483,6 +518,28 @@ export const PostDetails: React.FC<PostDetailsProps> = (props) => {
           {!editMode && (
             <div className="p-show-post__vote-section">
               <VoteSection post={post} votes={post.votesCount} onDataChanged={props.onDataChanged} />
+            </div>
+          )}
+
+          {/* Version conflict banner: a stale save was rejected; the editor can
+              retry with the adopted revision or discard their text and reload. */}
+          {editMode && versionConflict && (
+            <div role="alert" className="mt-4 p-3 bg-yellow-50 rounded-md border border-yellow-400 text-sm text-yellow-900">
+              <div className="font-medium">
+                <Trans id="showpost.edit.conflict.title">This feedback was updated by someone else.</Trans>
+              </div>
+              <div className="mt-1">
+                <Trans id="showpost.edit.conflict.description">
+                  Your save used an outdated version (revision {versionConflict.expectedVersion ?? "?"}); the latest revision is{" "}
+                  {versionConflict.currentVersion ?? versionConflict.version ?? "?"}. Your edits are still in the form — review them and click Save again to
+                  apply on top of the latest version, or load the latest content.
+                </Trans>
+              </div>
+              <HStack spacing={2} className="mt-2">
+                <Button size="small" variant="tertiary" onClick={reloadLatestVersion}>
+                  <Trans id="showpost.edit.conflict.reload">Load latest content</Trans>
+                </Button>
+              </HStack>
             </div>
           )}
 

@@ -28,12 +28,19 @@ func AssignTag() web.HandlerFunc {
 			return c.HandleValidation(result)
 		}
 
-		err := bus.Dispatch(c, &cmd.AssignTag{Tag: action.Tag, Post: action.Post})
-		if err != nil {
+		assignTag := &cmd.AssignTag{Tag: action.Tag, Post: action.Post, ExpectedVersion: action.Version}
+		if err := bus.Dispatch(c, assignTag); err != nil {
+			if handled, respErr := respondVersionConflict(c, err); handled {
+				return respErr
+			}
 			return c.Failure(err)
 		}
 
-		return c.Ok(web.Map{})
+		version := action.Post.Version
+		if assignTag.Result != nil {
+			version = assignTag.Result.Version
+		}
+		return c.Ok(web.Map{"version": version})
 	}
 }
 
@@ -45,12 +52,19 @@ func UnassignTag() web.HandlerFunc {
 			return c.HandleValidation(result)
 		}
 
-		err := bus.Dispatch(c, &cmd.UnassignTag{Tag: action.Tag, Post: action.Post})
-		if err != nil {
+		unassignTag := &cmd.UnassignTag{Tag: action.Tag, Post: action.Post, ExpectedVersion: action.Version}
+		if err := bus.Dispatch(c, unassignTag); err != nil {
+			if handled, respErr := respondVersionConflict(c, err); handled {
+				return respErr
+			}
 			return c.Failure(err)
 		}
 
-		return c.Ok(web.Map{})
+		version := action.Post.Version
+		if unassignTag.Result != nil {
+			version = unassignTag.Result.Version
+		}
+		return c.Ok(web.Map{"version": version})
 	}
 }
 

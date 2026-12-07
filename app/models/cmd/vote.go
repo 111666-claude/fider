@@ -17,4 +17,8 @@ type RemoveVote struct {
 type MarkPostAsDuplicate struct {
 	Post     *entity.Post
 	Original *entity.Post
+
+	// ExpectedVersion, when non-nil, makes the duplicate/status write conditional
+	// on the post's current revision.
+	ExpectedVersion *int
 }

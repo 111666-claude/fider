@@ -106,6 +106,10 @@ type UpdatePost struct {
 	Title       string             `json:"title"`
 	Description string             `json:"description"`
 	Attachments []*dto.ImageUpload `json:"attachments"`
+	// Version is the revision returned by the post read. When provided, the
+	// update is conditional on that revision still being current; when omitted
+	// (old clients) the request keeps the original last-write-wins behavior.
+	Version *int `json:"version"`
 
 	Post *entity.Post
 }
@@ -281,6 +285,9 @@ type SetResponse struct {
 	Status         enum.PostStatus `json:"status"`
 	Text           string          `json:"text"`
 	OriginalNumber int             `json:"originalNumber"`
+	// Version is the post revision the client read; when provided the status
+	// change is rejected with a conflict if the post has since been modified.
+	Version *int `json:"version"`
 
 	Original *entity.Post
 }
@@ -325,6 +332,8 @@ func (action *SetResponse) Validate(ctx context.Context, user *entity.User) *val
 type DeletePost struct {
 	Number int    `route:"number"`
 	Text   string `json:"text"`
+	// Version optionally guards the deletion against concurrent modifications.
+	Version *int `json:"version"`
 
 	Post *entity.Post
 }

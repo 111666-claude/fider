@@ -34,6 +34,7 @@ type Post struct {
 	OriginalStatus dbx.NullInt    `db:"original_status"`
 	Tags           pq.StringArray `db:"tags"`
 	IsApproved     bool           `db:"is_approved"`
+	Version        int            `db:"version"`
 }
 
 func (i *Post) ToModel(ctx context.Context) *entity.Post {
@@ -51,6 +52,7 @@ func (i *Post) ToModel(ctx context.Context) *entity.Post {
 		Status:        enum.PostStatus(i.Status),
 		Tags:          i.Tags,
 		IsApproved:    i.IsApproved,
+		Version:       i.Version,
 	}
 
 	if i.Response.Valid {

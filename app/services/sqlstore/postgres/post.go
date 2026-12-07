@@ -97,7 +97,8 @@ var (
 																d.status AS original_status,
 																COALESCE(agg_t.tags, ARRAY[]::text[]) AS tags,
 																COALESCE(%s, false) AS has_voted,
-																p.is_approved
+																p.is_approved,
+																p.version
 													FROM posts p
 													INNER JOIN users u
 													ON u.id = p.user_id
@@ -148,13 +149,28 @@ func setPostResponse(ctx context.Context, c *cmd.SetPostResponse) error {
 			respondedAt = c.Post.Response.RespondedAt
 		}
 
-		_, err := trx.Execute(`
-		UPDATE posts
-		SET response = $3, original_id = NULL, response_date = $4, response_user_id = $5, status = $6
-		WHERE id = $1 and tenant_id = $2
-		`, c.Post.ID, tenant.ID, c.Text, respondedAt, user.ID, c.Status)
+		var (
+			rows int64
+			err  error
+		)
+		if c.ExpectedVersion != nil {
+			rows, err = trx.Execute(`
+			UPDATE posts
+			SET response = $3, original_id = NULL, response_date = $4, response_user_id = $5, status = $6, version = version + 1
+			WHERE id = $1 and tenant_id = $2 AND version = $7
+			`, c.Post.ID, tenant.ID, c.Text, respondedAt, user.ID, c.Status, *c.ExpectedVersion)
+		} else {
+			rows, err = trx.Execute(`
+			UPDATE posts
+			SET response = $3, original_id = NULL, response_date = $4, response_user_id = $5, status = $6, version = version + 1
+			WHERE id = $1 and tenant_id = $2
+			`, c.Post.ID, tenant.ID, c.Text, respondedAt, user.ID, c.Status)
+		}
 		if err != nil {
 			return errors.Wrap(err, "failed to update post's response")
+		}
+		if c.ExpectedVersion != nil && rows == 0 {
+			return newPostVersionConflict(ctx, c.Post.ID, *c.ExpectedVersion)
 		}
 
 		if c.Status == enum.PostDeleted {
@@ -165,6 +181,7 @@ func setPostResponse(ctx context.Context, c *cmd.SetPostResponse) error {
 		}
 
 		c.Post.Status = c.Status
+		c.Post.Version++
 		c.Post.Response = &entity.PostResponse{
 			Text:        c.Text,
 			RespondedAt: respondedAt,
@@ -181,8 +198,35 @@ func markPostAsDuplicate(ctx context.Context, c *cmd.MarkPostAsDuplicate) error 
 			respondedAt = c.Post.Response.RespondedAt
 		}
 
+		// Apply the duplicate status change (and the optional optimistic
+		// version guard) first, so a stale revision is rejected before the
+		// vote-copying side effects below run.
+		var (
+			rows int64
+			err  error
+		)
+		if c.ExpectedVersion != nil {
+			rows, err = trx.Execute(`
+			UPDATE posts
+			SET response = '', original_id = $3, response_date = $4, response_user_id = $5, status = $6, version = version + 1
+			WHERE id = $1 and tenant_id = $2 AND version = $7
+			`, c.Post.ID, tenant.ID, c.Original.ID, respondedAt, user.ID, enum.PostDuplicate, *c.ExpectedVersion)
+		} else {
+			rows, err = trx.Execute(`
+			UPDATE posts
+			SET response = '', original_id = $3, response_date = $4, response_user_id = $5, status = $6, version = version + 1
+			WHERE id = $1 and tenant_id = $2
+			`, c.Post.ID, tenant.ID, c.Original.ID, respondedAt, user.ID, enum.PostDuplicate)
+		}
+		if err != nil {
+			return errors.Wrap(err, "failed to update post's response")
+		}
+		if c.ExpectedVersion != nil && rows == 0 {
+			return newPostVersionConflict(ctx, c.Post.ID, *c.ExpectedVersion)
+		}
+
 		var users []*dbEntities.User
-		err := trx.Select(&users, "SELECT user_id AS id FROM post_votes WHERE post_id = $1 AND tenant_id = $2", c.Post.ID, tenant.ID)
+		err = trx.Select(&users, "SELECT user_id AS id FROM post_votes WHERE post_id = $1 AND tenant_id = $2", c.Post.ID, tenant.ID)
 		if err != nil {
 			return errors.Wrap(err, "failed to get votes of post with id '%d'", c.Post.ID)
 		}
@@ -194,16 +238,8 @@ func markPostAsDuplicate(ctx context.Context, c *cmd.MarkPostAsDuplicate) error 
 			}
 		}
 
-		_, err = trx.Execute(`
-		UPDATE posts
-		SET response = '', original_id = $3, response_date = $4, response_user_id = $5, status = $6
-		WHERE id = $1 and tenant_id = $2
-		`, c.Post.ID, tenant.ID, c.Original.ID, respondedAt, user.ID, enum.PostDuplicate)
-		if err != nil {
-			return errors.Wrap(err, "failed to update post's response")
-		}
-
 		c.Post.Status = enum.PostDuplicate
+		c.Post.Version++
 		c.Post.Response = &entity.PostResponse{
 			RespondedAt: respondedAt,
 			User:        user,
@@ -273,11 +309,32 @@ func updatePost(ctx context.Context, c *cmd.UpdatePost) error {
 	return using(ctx, func(trx *dbx.Trx, tenant *entity.Tenant, user *entity.User) error {
 		// Detect language using lingua-go
 		lang := detectPostLanguage(c.Title, c.Description)
-		_, err := trx.Execute(`UPDATE posts SET title = $1, slug = $2, description = $3, language = $4
-								 WHERE id = $5 AND tenant_id = $6`, c.Title, slug.Make(c.Title), c.Description, lang, c.Post.ID, tenant.ID)
+
+		var (
+			rows int64
+			err  error
+		)
+		if c.ExpectedVersion != nil {
+			// Conditional write: only persist when the revision the client read
+			// is still current. The atomic predicate makes concurrent stale
+			// saves fail with a conflict instead of silently overwriting.
+			rows, err = trx.Execute(`UPDATE posts SET title = $1, slug = $2, description = $3, language = $4, version = version + 1
+									 WHERE id = $5 AND tenant_id = $6 AND version = $7`,
+				c.Title, slug.Make(c.Title), c.Description, lang, c.Post.ID, tenant.ID, *c.ExpectedVersion)
+		} else {
+			// Legacy path: clients that do not send a version keep the original
+			// last-write-wins behavior; the revision still advances for readers.
+			rows, err = trx.Execute(`UPDATE posts SET title = $1, slug = $2, description = $3, language = $4, version = version + 1
+									 WHERE id = $5 AND tenant_id = $6`,
+				c.Title, slug.Make(c.Title), c.Description, lang, c.Post.ID, tenant.ID)
+		}
 
 		if err != nil {
 			return errors.Wrap(err, "failed update post")
+		}
+
+		if c.ExpectedVersion != nil && rows == 0 {
+			return newPostVersionConflict(ctx, c.Post.ID, *c.ExpectedVersion)
 		}
 
 		q := &query.GetPostByID{PostID: c.Post.ID}

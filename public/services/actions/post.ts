@@ -51,10 +51,11 @@ export const findSimilarPosts = async (query: string): Promise<Result<Post[]>> =
   return await http.get<Post[]>(`/api/v1/similarposts${params}`)
 }
 
-export const deletePost = async (postNumber: number, text: string): Promise<Result> => {
+export const deletePost = async (postNumber: number, text: string, version?: number): Promise<Result> => {
   return http
     .delete(`/api/v1/posts/${postNumber}`, {
       text,
+      ...(version !== undefined ? { version } : {}),
     })
     .then(http.event("post", "delete"))
 }
@@ -110,6 +111,9 @@ interface SetResponseInput {
   status: string
   text: string
   originalNumber: number
+  // Optional revision echoed from the loaded post; when sent the status change
+  // is rejected with a 409 version_conflict if the post changed meanwhile.
+  version?: number
 }
 
 export const respond = async (postNumber: number, input: SetResponseInput): Promise<Result> => {
@@ -118,6 +122,7 @@ export const respond = async (postNumber: number, input: SetResponseInput): Prom
       status: input.status,
       text: input.text,
       originalNumber: input.originalNumber,
+      ...(input.version !== undefined ? { version: input.version } : {}),
     })
     .then(http.event("post", "respond"))
 }
@@ -134,8 +139,21 @@ export const createPost = async (title: string, description: string, attachments
   return http.post<CreatePostResponse>(`/api/v1/posts`, { title, description, attachments, tags }).then(http.event("post", "create"))
 }
 
-export const updatePost = async (postNumber: number, title: string, description: string, attachments: ImageUpload[]): Promise<Result> => {
-  return http.put(`/api/v1/posts/${postNumber}`, { title, description, attachments }).then(http.event("post", "update"))
+export const updatePost = async (
+  postNumber: number,
+  title: string,
+  description: string,
+  attachments: ImageUpload[],
+  version?: number
+): Promise<Result<{ version?: number }>> => {
+  return http
+    .put<{ version?: number }>(`/api/v1/posts/${postNumber}`, {
+      title,
+      description,
+      attachments,
+      ...(version !== undefined ? { version } : {}),
+    })
+    .then(http.event("post", "update"))
 }
 
 export const approvePost = async (postID: number): Promise<Result> => {

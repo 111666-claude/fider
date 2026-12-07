@@ -97,6 +97,9 @@ func (action *DeleteTag) Validate(ctx context.Context, user *entity.User) *valid
 type AssignUnassignTag struct {
 	Slug   string `route:"slug"`
 	Number int    `route:"number"`
+	// Version is the post revision the client read; when provided the tag
+	// change is conditional and returns a conflict on a stale revision.
+	Version *int `json:"version"`
 
 	Tag  *entity.Tag
 	Post *entity.Post

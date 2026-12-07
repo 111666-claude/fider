@@ -129,7 +129,16 @@ func assignTag(ctx context.Context, c *cmd.AssignTag) error {
 		}
 
 		if alreadyAssigned {
+			// Idempotent no-op: the association already exists, so there is no
+			// aggregate change to guard or record a new revision for.
 			return nil
+		}
+
+		// Tag assignments mutate the post aggregate, so they must advance (and
+		// when a version was supplied, be gated by) the post revision. This
+		// prevents a tag change from bypassing an in-flight title/status edit.
+		if err := bumpPostVersion(ctx, trx, tenant.ID, c.Post.ID, c.ExpectedVersion); err != nil {
+			return err
 		}
 
 		_, err = trx.Execute(
@@ -140,12 +149,24 @@ func assignTag(ctx context.Context, c *cmd.AssignTag) error {
 		if err != nil {
 			return errors.Wrap(err, "failed to assign tag to post")
 		}
+
+		q := &query.GetPostByID{PostID: c.Post.ID}
+		if err := getPostByID(ctx, q); err != nil {
+			return err
+		}
+		c.Result = q.Result
 		return nil
 	})
 }
 
 func unassignTag(ctx context.Context, c *cmd.UnassignTag) error {
 	return using(ctx, func(trx *dbx.Trx, tenant *entity.Tenant, user *entity.User) error {
+		// Removal is a post aggregate mutation as well; apply the optional
+		// version guard and advance the revision before deleting the link.
+		if err := bumpPostVersion(ctx, trx, tenant.ID, c.Post.ID, c.ExpectedVersion); err != nil {
+			return err
+		}
+
 		_, err := trx.Execute(
 			`DELETE FROM post_tags WHERE tag_id = $1 AND post_id = $2 AND tenant_id = $3`,
 			c.Tag.ID, c.Post.ID, tenant.ID,
@@ -154,6 +175,12 @@ func unassignTag(ctx context.Context, c *cmd.UnassignTag) error {
 		if err != nil {
 			return errors.Wrap(err, "failed to unassign tag from post")
 		}
+
+		q := &query.GetPostByID{PostID: c.Post.ID}
+		if err := getPostByID(ctx, q); err != nil {
+			return err
+		}
+		c.Result = q.Result
 		return nil
 	})
 }

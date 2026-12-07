@@ -13,12 +13,16 @@ export const deleteTag = async (slug: string): Promise<Result> => {
   return http.delete(`/api/v1/tags/${slug}`).then(http.event("tag", "delete"))
 }
 
-export const assignTag = async (slug: string, postNumber: number): Promise<Result> => {
-  return http.post(`/api/v1/posts/${postNumber}/tags/${slug}`).then(http.event("tag", "assign"))
+export const assignTag = async (slug: string, postNumber: number, version?: number): Promise<Result<{ version?: number }>> => {
+  return http
+    .post<{ version?: number }>(`/api/v1/posts/${postNumber}/tags/${slug}`, version !== undefined ? { version } : undefined)
+    .then(http.event("tag", "assign"))
 }
 
-export const unassignTag = async (slug: string, postNumber: number): Promise<Result> => {
-  return http.delete(`/api/v1/posts/${postNumber}/tags/${slug}`).then(http.event("tag", "unassign"))
+export const unassignTag = async (slug: string, postNumber: number, version?: number): Promise<Result<{ version?: number }>> => {
+  return http
+    .delete<{ version?: number }>(`/api/v1/posts/${postNumber}/tags/${slug}`, version !== undefined ? { version } : undefined)
+    .then(http.event("tag", "unassign"))
 }
 
 export interface ImportTagsResult {

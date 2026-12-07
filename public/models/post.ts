@@ -15,6 +15,9 @@ export interface Post {
   commentsCount: number
   tags: string[]
   isApproved: boolean
+  // Optimistic-concurrency revision returned by the API; echo it back on writes
+  // to opt into conditional updates. Optional for payloads from older servers.
+  version?: number
 }
 
 export class PostStatus {

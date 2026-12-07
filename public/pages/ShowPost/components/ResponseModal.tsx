@@ -19,7 +19,9 @@ interface ResponseModalState {
   status: string
   text: string
   originalNumber: number
+  version: number
   error?: Failure
+  conflict?: Failure["conflict"]
 }
 
 export class ResponseModal extends React.Component<ResponseModalProps, ResponseModalState> {
@@ -30,11 +32,17 @@ export class ResponseModal extends React.Component<ResponseModalProps, ResponseM
       status: this.props.post.status,
       originalNumber: 0,
       text: this.props.post.response ? this.props.post.response.text : "",
+      version: this.props.post.version ?? 0,
     }
   }
 
   private submit = async () => {
-    const result = await actions.respond(this.props.post.number, this.state)
+    const result = await actions.respond(this.props.post.number, {
+      status: this.state.status,
+      text: this.state.text,
+      originalNumber: this.state.originalNumber,
+      version: this.state.version > 0 ? this.state.version : undefined,
+    })
     if (result.ok) {
       if (this.props.onResponded) {
         this.props.onResponded()
@@ -42,9 +50,30 @@ export class ResponseModal extends React.Component<ResponseModalProps, ResponseM
         navigator.reload()
       }
     } else {
-      this.setState({
-        error: result.error,
-      })
+      if (result.error?.conflict) {
+        const conflict = result.error.conflict
+        const latest = (conflict.post ?? conflict.currentPost) as Post | undefined
+        // Adopt the current revision so the next submit is a valid retry; keep
+        // the staff member's chosen status/text in the form.
+        this.setState({
+          conflict,
+          error: result.error,
+          version: latest?.version ?? conflict.currentVersion ?? this.state.version,
+        })
+      } else {
+        this.setState({
+          error: result.error,
+          conflict: undefined,
+        })
+      }
+    }
+  }
+
+  private reloadLatest = () => {
+    if (this.props.onResponded) {
+      this.props.onResponded()
+    } else {
+      navigator.reload()
     }
   }
 
@@ -75,6 +104,22 @@ export class ResponseModal extends React.Component<ResponseModalProps, ResponseM
       <Modal.Window isOpen={this.props.showModal} onClose={this.props.onCloseModal} center={false} size="large">
         <Modal.Content>
           <Form error={this.state.error} className="c-response-form">
+            {this.state.conflict && (
+              <div role="alert" className="mb-3 p-3 bg-yellow-50 rounded-md border border-yellow-400 text-sm text-yellow-900">
+                <div className="font-medium">
+                  <Trans id="showpost.responseform.conflict.title">This feedback was changed by someone else before your status update.</Trans>
+                </div>
+                <div className="mt-1">
+                  <Trans id="showpost.responseform.conflict.description">
+                    The current revision is {this.state.version}. Your status/text choices are kept; click Submit again to apply them on the latest version, or
+                    reload the latest post.
+                  </Trans>
+                </div>
+                <Button variant="tertiary" size="small" className="mt-2" onClick={this.reloadLatest}>
+                  <Trans id="showpost.responseform.conflict.reload">Reload latest post</Trans>
+                </Button>
+              </div>
+            )}
             <Select
               field="status"
               label={i18n._({ id: "home.postfilter.label.status", message: "Status" })}

@@ -28,9 +28,23 @@ type DeleteTag struct {
 type AssignTag struct {
 	Tag  *entity.Tag
 	Post *entity.Post
+
+	// ExpectedVersion, when non-nil, makes the tag assignment conditional on the
+	// post's current revision (tag changes are part of the post aggregate).
+	ExpectedVersion *int
+
+	// Result is the refreshed post after a successful version-bumping write.
+	Result *entity.Post
 }
 
 type UnassignTag struct {
 	Tag  *entity.Tag
 	Post *entity.Post
+
+	// ExpectedVersion, when non-nil, makes the tag removal conditional on the
+	// post's current revision.
+	ExpectedVersion *int
+
+	// Result is the refreshed post after a successful version-bumping write.
+	Result *entity.Post
 }

@@ -134,9 +134,9 @@ func CreatePost() web.HandlerFunc {
 
 		metrics.TotalPosts.Inc()
 		return c.Ok(web.Map{
-			"id":     newPost.Result.ID,
-			"number": newPost.Result.Number,
-			"title":  newPost.Result.Title,
+			"id":         newPost.Result.ID,
+			"number":     newPost.Result.Number,
+			"title":      newPost.Result.Title,
 			"slug":       newPost.Result.Slug,
 			"isApproved": newPost.Result.IsApproved,
 		})
@@ -174,9 +174,10 @@ func UpdatePost() web.HandlerFunc {
 		}
 
 		updatePost := &cmd.UpdatePost{
-			Post:        action.Post,
-			Title:       action.Title,
-			Description: appendUnreferencedAttachments(action.Description, action.Attachments),
+			Post:            action.Post,
+			Title:           action.Title,
+			Description:     appendUnreferencedAttachments(action.Description, action.Attachments),
+			ExpectedVersion: action.Version,
 		}
 
 		err := bus.Dispatch(c,
@@ -188,13 +189,24 @@ func UpdatePost() web.HandlerFunc {
 		)
 
 		if err != nil {
+			if handled, respErr := respondVersionConflict(c, err); handled {
+				return respErr
+			}
 			return c.Failure(err)
 		}
 
-		// Notify about mentions in the updated post
+		// Notify about mentions in the updated post. Reached only after the
+		// conditional write succeeded, so a conflicting stale save never notifies.
 		c.Enqueue(tasks.NotifyAboutUpdatedPost(updatePost.Result))
 
-		return c.Ok(web.Map{})
+		newVersion := action.Post.Version
+		if updatePost.Result != nil {
+			newVersion = updatePost.Result.Version
+		}
+
+		return c.Ok(web.Map{
+			"version": newVersion,
+		})
 	}
 }
 
@@ -215,22 +227,32 @@ func SetResponse() web.HandlerFunc {
 
 		var command bus.Msg
 		if action.Status == enum.PostDuplicate {
-			command = &cmd.MarkPostAsDuplicate{Post: getPost.Result, Original: action.Original}
+			command = &cmd.MarkPostAsDuplicate{
+				Post:            getPost.Result,
+				Original:        action.Original,
+				ExpectedVersion: action.Version,
+			}
 		} else {
 			command = &cmd.SetPostResponse{
-				Post:   getPost.Result,
-				Text:   action.Text,
-				Status: action.Status,
+				Post:            getPost.Result,
+				Text:            action.Text,
+				Status:          action.Status,
+				ExpectedVersion: action.Version,
 			}
 		}
 
 		if err := bus.Dispatch(c, command); err != nil {
+			if handled, respErr := respondVersionConflict(c, err); handled {
+				return respErr
+			}
 			return c.Failure(err)
 		}
 
 		c.Enqueue(tasks.NotifyAboutStatusChange(getPost.Result, prevStatus))
 
-		return c.Ok(web.Map{})
+		return c.Ok(web.Map{
+			"version": getPost.Result.Version,
+		})
 	}
 }
 
@@ -243,17 +265,23 @@ func DeletePost() web.HandlerFunc {
 		}
 
 		err := bus.Dispatch(c, &cmd.SetPostResponse{
-			Post:   action.Post,
-			Text:   action.Text,
-			Status: enum.PostDeleted,
+			Post:            action.Post,
+			Text:            action.Text,
+			Status:          enum.PostDeleted,
+			ExpectedVersion: action.Version,
 		})
 		if err != nil {
+			if handled, respErr := respondVersionConflict(c, err); handled {
+				return respErr
+			}
 			return c.Failure(err)
 		}
 
 		c.Enqueue(tasks.NotifyAboutDeletedPost(action.Post, action.Text != ""))
 
-		return c.Ok(web.Map{})
+		return c.Ok(web.Map{
+			"version": action.Post.Version,
+		})
 	}
 }
 
