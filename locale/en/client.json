@@ -59,6 +59,7 @@
   "home.postfilter.label.moderation": "Moderation",
   "home.postfilter.label.myactivity": "My activity",
   "home.postfilter.label.status": "Status",
+  "home.postfilter.option.includechildren": "Include sub-tags",
   "home.postfilter.option.mostdiscussed": "Most Discussed",
   "home.postfilter.option.mostwanted": "Most Wanted",
   "home.postfilter.option.myposts": "My Posts",

@@ -59,6 +59,7 @@
   "home.postfilter.label.moderation": "Модерация",
   "home.postfilter.label.myactivity": "Собственный",
   "home.postfilter.label.status": "Статус",
+  "home.postfilter.option.includechildren": "",
   "home.postfilter.option.mostdiscussed": "Наиболее обсуждаемые",
   "home.postfilter.option.mostwanted": "Наиболее востребованные",
   "home.postfilter.option.myposts": "Мои сообщения",

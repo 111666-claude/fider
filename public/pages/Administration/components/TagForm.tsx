@@ -1,5 +1,6 @@
 import React from "react"
-import { Button, Input, ShowTag, Form, RadioButton, Field, SelectOption } from "@fider/components"
+import { Button, Input, ShowTag, Form, RadioButton, Field, Select, SelectOption } from "@fider/components"
+import { Tag } from "@fider/models"
 import { Failure } from "@fider/services"
 import { HStack } from "@fider/components/layout"
 
@@ -7,6 +8,13 @@ interface TagFormProps {
   name?: string
   color?: string
   isPublic?: boolean
+  // parentId is the currently selected parent (0/undefined = top-level).
+  parentId?: number
+  // tagId is set when editing an existing tag; used to exclude self from the
+  // parent options and to detect tags that already have children.
+  tagId?: number
+  // all tags of the tenant, used to build the two-level parent options.
+  tags?: Tag[]
   onSave: (data: TagFormState) => Promise<Failure | undefined>
   onCancel: () => void
 }
@@ -15,6 +23,7 @@ export interface TagFormState {
   name: string
   color: string
   isPublic: boolean
+  parentId: number
   error?: Failure
 }
 
@@ -28,6 +37,7 @@ export class TagForm extends React.Component<TagFormProps, TagFormState> {
       color: props.color || this.getRandomColor(),
       name: props.name || "",
       isPublic: props.isPublic || false,
+      parentId: props.parentId || 0,
     }
   }
 
@@ -63,8 +73,19 @@ export class TagForm extends React.Component<TagFormProps, TagFormState> {
     this.setState({ isPublic: option === this.visibilityPublic })
   }
 
+  private setParent = (option?: SelectOption) => {
+    this.setState({ parentId: option ? Number(option.value) : 0 })
+  }
+
   private randomize = () => {
     this.setColor(this.getRandomColor())
+  }
+
+  private parentOptions(): SelectOption[] {
+    const options: SelectOption[] = [{ value: "0", label: "No parent (top-level)" }]
+    const roots = (this.props.tags || []).filter((t) => !t.parentId && t.id !== this.props.tagId)
+    roots.forEach((t) => options.push({ value: String(t.id), label: t.name }))
+    return options
   }
 
   public render() {
@@ -74,9 +95,11 @@ export class TagForm extends React.Component<TagFormProps, TagFormState> {
       </span>
     )
 
+    const hasChildren = (this.props.tags || []).some((t) => t.parentId === this.props.tagId)
+
     return (
       <Form error={this.state.error}>
-        <div className="grid gap-2 lg:grid-cols-5">
+        <div className="grid gap-2 lg:grid-cols-6">
           <Input field="name" label="Name" value={this.state.name} onChange={this.setName} />
           <Input field="color" label="Color" afterLabel={randomizer} value={this.state.color} onChange={this.setColor} />
           <RadioButton
@@ -86,6 +109,9 @@ export class TagForm extends React.Component<TagFormProps, TagFormState> {
             options={[this.visibilityPublic, this.visibilityPrivate]}
             onSelect={this.setVisibility}
           />
+          <Select field="parentId" label="Parent tag" defaultValue={String(this.state.parentId)} options={this.parentOptions()} onChange={this.setParent}>
+            {hasChildren && <div className="text-xs text-muted mt-1">This tag has child tags and must stay top-level.</div>}
+          </Select>
           <Field label="Preview">
             <ShowTag
               tag={{
@@ -94,6 +120,7 @@ export class TagForm extends React.Component<TagFormProps, TagFormState> {
                 name: this.state.name,
                 color: this.state.color,
                 isPublic: this.state.isPublic,
+                parentId: this.state.parentId,
               }}
             />
           </Field>

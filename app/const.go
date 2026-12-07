@@ -5,6 +5,10 @@ import "errors"
 // ErrNotFound represents an object not found error
 var ErrNotFound = errors.New("object not found")
 
+// ErrInvalidTagParent represents a rejected tag hierarchy change, such as a
+// self parent, a cycle, a cross-tenant parent, or a depth beyond two levels.
+var ErrInvalidTagParent = errors.New("invalid tag parent")
+
 // InvitePlaceholder represents the placeholder used by members to invite other users
 var InvitePlaceholder = "%invite%"
 

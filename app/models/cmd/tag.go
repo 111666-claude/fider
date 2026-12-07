@@ -8,6 +8,9 @@ type AddNewTag struct {
 	Name     string
 	Color    string
 	IsPublic bool
+	// ParentID is the optional parent tag in the two-level hierarchy.
+	// Zero means the tag is created as a top-level tag.
+	ParentID int
 
 	Result *entity.Tag
 }
@@ -17,6 +20,9 @@ type UpdateTag struct {
 	Name     string
 	Color    string
 	IsPublic bool
+	// ParentID is the desired parent tag. Zero moves the tag back to the
+	// top level. The store rejects cycles and cross-tenant parents.
+	ParentID int
 
 	Result *entity.Tag
 }

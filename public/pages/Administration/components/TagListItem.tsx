@@ -11,6 +11,7 @@ import { VStack } from "@fider/components/layout"
 
 interface TagListItemProps {
   tag: Tag
+  allTags: Tag[]
   gridTemplateColumns: string
   isLast?: boolean
   onTagEdited: (tag: Tag) => void
@@ -21,6 +22,8 @@ export const TagListItem = (props: TagListItemProps) => {
   const fider = useFider()
   const [tag] = useState(props.tag)
   const [state, setState] = useState<"view" | "edit" | "delete">("view")
+
+  const parent = props.allTags.find((t) => t.id === tag.parentId)
 
   const startDelete = async () => setState("delete")
   const startEdit = async () => setState("edit")
@@ -35,12 +38,13 @@ export const TagListItem = (props: TagListItemProps) => {
   }
 
   const updateTag = async (data: TagFormState): Promise<Failure | undefined> => {
-    const result = await actions.updateTag(tag.slug, data.name, data.color, data.isPublic)
+    const result = await actions.updateTag(tag.slug, data.name, data.color, data.isPublic, data.parentId)
     if (result.ok) {
       tag.name = result.data.name
       tag.slug = result.data.slug
       tag.color = result.data.color
       tag.isPublic = result.data.isPublic
+      tag.parentId = result.data.parentId || undefined
 
       resetState()
       props.onTagEdited(tag)
@@ -77,15 +81,30 @@ export const TagListItem = (props: TagListItemProps) => {
   if (state === "edit") {
     return (
       <div className={rowClass}>
-        <TagForm name={props.tag.name} color={props.tag.color} isPublic={props.tag.isPublic} onSave={updateTag} onCancel={resetState} />
+        <TagForm
+          name={props.tag.name}
+          color={props.tag.color}
+          isPublic={props.tag.isPublic}
+          parentId={props.tag.parentId || 0}
+          tagId={props.tag.id}
+          tags={props.allTags}
+          onSave={updateTag}
+          onCancel={resetState}
+        />
       </div>
     )
   }
 
   return (
     <div className={`${rowClass} grid sm:block gap-4 flex-items-center hover`} style={{ gridTemplateColumns: props.gridTemplateColumns }}>
-      <div>
+      <div style={tag.parentId ? { paddingLeft: "1.75rem" } : undefined}>
+        {tag.parentId && (
+          <span className="text-muted text-xs mr-1" aria-hidden="true">
+            ↳
+          </span>
+        )}
         <ShowTag tag={tag} link />
+        {parent && <span className="text-xs text-muted ml-2">child of {parent.name}</span>}
       </div>
       <div>
         {tag.isPublic ? (

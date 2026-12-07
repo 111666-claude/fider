@@ -45,6 +45,8 @@ func (s Service) Init() {
 	bus.AddHandler(getActiveSubscribers)
 
 	bus.AddHandler(getTagBySlug)
+	bus.AddHandler(getTagByID)
+	bus.AddHandler(countChildTags)
 	bus.AddHandler(getAssignedTags)
 	bus.AddHandler(getAllTags)
 	bus.AddHandler(addNewTag)

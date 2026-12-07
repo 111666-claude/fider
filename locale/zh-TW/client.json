@@ -59,6 +59,7 @@
   "home.postfilter.label.moderation": "審核",
   "home.postfilter.label.myactivity": "我的活動",
   "home.postfilter.label.status": "狀態",
+  "home.postfilter.option.includechildren": "",
   "home.postfilter.option.mostdiscussed": "討論最多",
   "home.postfilter.option.mostwanted": "票數最多",
   "home.postfilter.option.myposts": "我的文章",

@@ -59,6 +59,7 @@
   "home.postfilter.label.moderation": "Moderation",
   "home.postfilter.label.myactivity": "Meine Aktivität",
   "home.postfilter.label.status": "Status",
+  "home.postfilter.option.includechildren": "",
   "home.postfilter.option.mostdiscussed": "Am häufigsten diskutiert",
   "home.postfilter.option.mostwanted": "Meist gefragt",
   "home.postfilter.option.myposts": "Meine Beiträge",

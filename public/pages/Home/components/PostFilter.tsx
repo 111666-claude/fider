@@ -51,7 +51,7 @@ const FilterStateToFilterItems = (filterState: FilterState): FilterItem[] => {
 }
 
 const FilterItemsToFilterState = (filterItems: FilterItem[]): FilterState => {
-  const filterState: FilterState = { tags: [], statuses: [], myVotes: false, noTags: false, myPosts: false }
+  const filterState: FilterState = { tags: [], statuses: [], includeChildren: false, myVotes: false, noTags: false, myPosts: false }
   filterItems.forEach((i) => {
     if (i.type === "tag") {
       filterState.tags.push(i.value as string)
@@ -91,8 +91,18 @@ export const PostFilter = (props: PostFilterProps) => {
       newFilter = [...base, { type: item.type, value: item.value }]
     }
 
-    props.filtersChanged(FilterItemsToFilterState(newFilter))
+    const newState = FilterItemsToFilterState(newFilter)
+    // Toggling individual filter chips must not reset the descendant flag.
+    newState.includeChildren = props.activeFilter.includeChildren
+    props.filtersChanged(newState)
     setQuery("")
+  }
+
+  // A parent tag is any tag that has at least one child tag in the tenant.
+  const hasParentTags = props.tags.some((parent) => props.tags.some((child) => child.parentId === parent.id))
+
+  const toggleIncludeChildren = () => {
+    props.filtersChanged({ ...props.activeFilter, includeChildren: !props.activeFilter.includeChildren })
   }
   const options: OptionItem[] = []
 
@@ -192,6 +202,18 @@ export const PostFilter = (props: PostFilterProps) => {
         <FilterGroupSection title={i18n._({ id: "home.postfilter.label.status", message: "Status" })} type={["status"]} />
 
         <FilterGroupSection title={i18n._({ id: "label.tags", message: "Tags" })} type={["noTags", "tag"]} />
+
+        {hasParentTags && (
+          <Dropdown.ListItem onClick={toggleIncludeChildren} key="tag-include-children">
+            <Checkbox field="includeChildren" checked={props.activeFilter.includeChildren}>
+              <HStack spacing={2}>
+                <span className={props.activeFilter.includeChildren ? "text-semibold" : ""}>
+                  {i18n._({ id: "home.postfilter.option.includechildren", message: "Include sub-tags" })}
+                </span>
+              </HStack>
+            </Checkbox>
+          </Dropdown.ListItem>
+        )}
       </Dropdown>
     </HStack>
   )

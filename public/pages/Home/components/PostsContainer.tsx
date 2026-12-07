@@ -33,6 +33,7 @@ interface PostsContainerState {
 export interface FilterState {
   tags: string[]
   statuses: string[]
+  includeChildren: boolean
   myVotes: boolean
   myPosts: boolean
   noTags: boolean
@@ -52,6 +53,7 @@ export class PostsContainer extends React.Component<PostsContainerProps, PostsCo
       filterState: {
         tags: querystring.getArray("tags"),
         statuses: querystring.getArray("statuses"),
+        includeChildren: querystring.get("includeChildren") === "true",
         myVotes: querystring.get("myvotes") === "true",
         myPosts: querystring.get("myposts") === "true",
         noTags: querystring.get("notags") === "true",
@@ -67,6 +69,7 @@ export class PostsContainer extends React.Component<PostsContainerProps, PostsCo
         querystring.stringify({
           statuses: this.state.filterState.statuses,
           tags: this.state.filterState.tags,
+          includeChildren: this.state.filterState.includeChildren ? "true" : undefined,
           myvotes: this.state.filterState.myVotes ? "true" : undefined,
           myposts: this.state.filterState.myPosts ? "true" : undefined,
           notags: this.state.filterState.noTags ? "true" : undefined,
@@ -82,6 +85,7 @@ export class PostsContainer extends React.Component<PostsContainerProps, PostsCo
         this.state.limit,
         this.state.filterState.tags,
         this.state.filterState.statuses,
+        this.state.filterState.includeChildren,
         this.state.filterState.myVotes,
         this.state.filterState.myPosts,
         this.state.filterState.noTags,
@@ -97,6 +101,7 @@ export class PostsContainer extends React.Component<PostsContainerProps, PostsCo
     limit: number | undefined,
     tags: string[],
     statuses: string[],
+    includeChildren: boolean,
     myVotes: boolean,
     myPosts: boolean,
     noTags: boolean,
@@ -115,11 +120,13 @@ export class PostsContainer extends React.Component<PostsContainerProps, PostsCo
         moderation = "pending"
       }
 
-      actions.searchPosts({ query, view: view, limit, tags, statuses: actualStatuses, myVotes, myPosts, noTags, moderation }).then((response) => {
-        if (response.ok && this.state.loading) {
-          this.setState({ loading: false, posts: response.data })
-        }
-      })
+      actions
+        .searchPosts({ query, view: view, limit, tags, statuses: actualStatuses, includeChildren, myVotes, myPosts, noTags, moderation })
+        .then((response) => {
+          if (response.ok && this.state.loading) {
+            this.setState({ loading: false, posts: response.data })
+          }
+        })
     }, 500)
   }
 

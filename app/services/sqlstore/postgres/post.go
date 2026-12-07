@@ -439,6 +439,23 @@ func searchPosts(ctx context.Context, q *query.SearchPosts) error {
 			}
 		}
 
+		// When includeChildren is requested, expand the selected tag slugs to
+		// their descendant tags within the tenant before building the filter.
+		// The expanded array is then fed to the same `tags && $n` predicate,
+		// so filtering, ordering, LIMIT pagination and any count derived from
+		// the search stay consistent at the query layer. If none of the
+		// requested slugs exist, keep the original slugs so the overlap
+		// predicate returns zero rows instead of dropping the tag filter.
+		if q.IncludeChildren && len(q.Tags) > 0 && !q.NoTagsOnly {
+			expandedTags, expandErr := expandTagSlugFilter(trx, tenant.ID, q.Tags)
+			if expandErr != nil {
+				return expandErr
+			}
+			if len(expandedTags) > 0 {
+				q.Tags = expandedTags
+			}
+		}
+
 		var (
 			posts []*dbEntities.Post
 			err   error

@@ -59,6 +59,7 @@
   "home.postfilter.label.moderation": "節度",
   "home.postfilter.label.myactivity": "自分の",
   "home.postfilter.label.status": "状態",
+  "home.postfilter.option.includechildren": "",
   "home.postfilter.option.mostdiscussed": "最も議論されたもの",
   "home.postfilter.option.mostwanted": "最も人気のあるもの",
   "home.postfilter.option.myposts": "私の投稿",

@@ -59,6 +59,7 @@
   "home.postfilter.label.moderation": "适度",
   "home.postfilter.label.myactivity": "自己的",
   "home.postfilter.label.status": "地位",
+  "home.postfilter.option.includechildren": "",
   "home.postfilter.option.mostdiscussed": "讨论最多",
   "home.postfilter.option.mostwanted": "投票最多",
   "home.postfilter.option.myposts": "我的帖子",

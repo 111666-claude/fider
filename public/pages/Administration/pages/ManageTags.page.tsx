@@ -38,6 +38,33 @@ const tagSorter = (t1: Tag, t2: Tag) => {
   return 0
 }
 
+// Tree order keeps each parent immediately followed by its child tags; roots
+// and sibling groups use the same visibility/name ordering as the flat list.
+const sortTagsTree = (tags: Tag[]): Tag[] => {
+  const roots = tags.filter((t) => !t.parentId).sort(tagSorter)
+  const childrenByParent = new Map<number, Tag[]>()
+  tags
+    .filter((t) => t.parentId)
+    .forEach((t) => {
+      const list = childrenByParent.get(t.parentId as number) ?? []
+      list.push(t)
+      childrenByParent.set(t.parentId as number, list)
+    })
+
+  const result: Tag[] = []
+  roots.forEach((root) => {
+    result.push(root)
+    ;(childrenByParent.get(root.id) ?? []).sort(tagSorter).forEach((child) => result.push(child))
+  })
+
+  // Defensive fallback for children whose parent row is absent.
+  tags
+    .filter((t) => t.parentId && !roots.some((r) => r.id === t.parentId))
+    .sort(tagSorter)
+    .forEach((t) => result.push(t))
+  return result
+}
+
 export default class ManageTagsPage extends AdminBasePage<ManageTagsPageProps, ManageTagsPageState> {
   public id = "p-admin-tags"
   public name = "tags"
@@ -66,11 +93,11 @@ export default class ManageTagsPage extends AdminBasePage<ManageTagsPageProps, M
   }
 
   private saveNewTag = async (data: TagFormState): Promise<Failure | undefined> => {
-    const result = await actions.createTag(data.name, data.color, data.isPublic)
+    const result = await actions.createTag(data.name, data.color, data.isPublic, data.parentId)
     if (result.ok) {
       this.setState({
         isAdding: false,
-        allTags: this.state.allTags.concat(result.data).sort(tagSorter),
+        allTags: sortTagsTree(this.state.allTags.concat(result.data)),
       })
     } else {
       return result.error
@@ -86,12 +113,12 @@ export default class ManageTagsPage extends AdminBasePage<ManageTagsPageProps, M
 
   private handleTagEdited = () => {
     this.setState({
-      allTags: this.state.allTags.sort(tagSorter),
+      allTags: sortTagsTree(this.state.allTags),
     })
   }
 
   private sortedTags(): Tag[] {
-    return this.state.allTags.slice().sort(tagSorter)
+    return sortTagsTree(this.state.allTags)
   }
 
   private handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -170,6 +197,7 @@ export default class ManageTagsPage extends AdminBasePage<ManageTagsPageProps, M
                 <TagListItem
                   key={tag.id}
                   tag={tag}
+                  allTags={tags}
                   gridTemplateColumns={gridTemplateColumns}
                   isLast={lastTagIsLast && index === tags.length - 1}
                   onTagDeleted={this.handleTagDeleted}

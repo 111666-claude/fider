@@ -36,11 +36,16 @@ type GetPostByNumber struct {
 }
 
 type SearchPosts struct {
-	Query            string
-	View             string
-	Limit            string
-	Statuses         []enum.PostStatus
-	Tags             []string
+	Query    string
+	View     string
+	Limit    string
+	Statuses []enum.PostStatus
+	Tags     []string
+	// IncludeChildren expands every requested tag that is a parent in the
+	// two-level hierarchy to also match posts assigned to its child tags.
+	// When false (the default) the tag filter matches only posts carrying the
+	// requested tag itself, preserving the original flat-tag behavior.
+	IncludeChildren  bool
 	MyVotesOnly      bool
 	NoTagsOnly       bool
 	MyPostsOnly      bool

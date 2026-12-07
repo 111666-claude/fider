@@ -37,6 +37,10 @@ func Index() web.HandlerFunc {
 			searchPosts.MyPostsOnly = myPostsOnly
 		}
 
+		if includeChildren, present, err := c.QueryParamAsBoolAny("includeChildren", "include_children"); err == nil && present {
+			searchPosts.IncludeChildren = includeChildren
+		}
+
 		// Handle "pending" pseudo-status for moderation filtering
 		statusesParam := c.QueryParamAsArray("statuses")
 		hasPending := false

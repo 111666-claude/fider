@@ -22,6 +22,9 @@ type CreateEditTag struct {
 	Name     string `json:"name"`
 	Color    string `json:"color" format:"upper"`
 	IsPublic bool   `json:"isPublic"`
+	// ParentID optionally assigns the tag to a top-level parent tag, forming
+	// the two-level hierarchy (e.g. Payment -> Invoice). Zero means no parent.
+	ParentID int `json:"parentId"`
 
 	Tag *entity.Tag
 }
@@ -66,7 +69,52 @@ func (action *CreateEditTag) Validate(ctx context.Context, user *entity.User) *v
 		result.AddFieldFailure("color", "Color is invalid.")
 	}
 
+	action.validateParent(ctx, result)
+
 	return result
+}
+
+// validateParent enforces the two-level, tenant-scoped hierarchy at the API
+// boundary. The SQL store repeats the same checks authoritatively, so direct
+// cmd dispatch cannot bypass them either.
+func (action *CreateEditTag) validateParent(ctx context.Context, result *validate.Result) {
+	if action.ParentID == 0 {
+		return
+	}
+
+	getParent := &query.GetTagByID{ID: action.ParentID}
+	if err := bus.Dispatch(ctx, getParent); err != nil {
+		if errors.Cause(err) != app.ErrNotFound {
+			result.AddFieldFailure("parentId", err.Error())
+			return
+		}
+		result.AddFieldFailure("parentId", "Parent tag does not exist or belongs to another workspace.")
+		return
+	}
+
+	parent := getParent.Result
+	if action.Tag != nil && action.ParentID == action.Tag.ID {
+		result.AddFieldFailure("parentId", "A tag cannot be its own parent.")
+		return
+	}
+
+	if parent.ParentID != 0 {
+		result.AddFieldFailure("parentId", "Only two levels of tags are supported; a parent tag must be a top-level tag.")
+		return
+	}
+
+	// A tag that already has children is itself a level-1 parent. Moving it
+	// under another tag would create a third level (and a potential cycle).
+	if action.Tag != nil {
+		countChildren := &query.CountChildTags{ParentID: action.Tag.ID}
+		if err := bus.Dispatch(ctx, countChildren); err != nil {
+			result.AddFieldFailure("parentId", err.Error())
+			return
+		}
+		if countChildren.Result > 0 {
+			result.AddFieldFailure("parentId", "This tag already has child tags; move or delete its children before assigning a parent.")
+		}
+	}
 }
 
 // DeleteTag is used to delete an existing tag

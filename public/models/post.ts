@@ -83,6 +83,8 @@ export interface Tag {
   name: string
   color: string
   isPublic: boolean
+  // Optional parent tag id in the two-level hierarchy (0/undefined = top-level).
+  parentId?: number
 }
 
 export interface Vote {

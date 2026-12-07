@@ -435,6 +435,24 @@ func (c *Context) QueryParamAsBool(key string) (bool, error) {
 	return boolValue, nil
 }
 
+// QueryParamAsBoolAny returns the parsed boolean of the first non-empty query
+// parameter among keys. The second return value reports whether any of the
+// keys was present with a non-empty value.
+func (c *Context) QueryParamAsBoolAny(keys ...string) (bool, bool, error) {
+	for _, key := range keys {
+		value := c.QueryParam(key)
+		if value == "" {
+			continue
+		}
+		boolValue, err := strconv.ParseBool(value)
+		if err != nil {
+			return false, true, errors.Wrap(err, "failed to parse %s to boolean", value)
+		}
+		return boolValue, true, nil
+	}
+	return false, false, nil
+}
+
 // QueryParamAsArray returns querystring parameter for given key as an array
 func (c *Context) QueryParamAsArray(key string) []string {
 	param := c.QueryParam(key)

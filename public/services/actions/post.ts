@@ -18,6 +18,7 @@ export interface SearchPostsParams {
   view?: string
   limit?: number
   tags?: string[]
+  includeChildren?: boolean
   myVotes?: boolean
   noTags?: boolean
   myPosts?: boolean
@@ -34,6 +35,9 @@ export const searchPosts = async (params: SearchPostsParams): Promise<Result<Pos
     limit: params.limit,
     moderation: params.moderation,
   })
+  if (params.includeChildren) {
+    qsParams += `&includeChildren=true`
+  }
   if (params.myVotes) {
     qsParams += `&myvotes=true`
   }
