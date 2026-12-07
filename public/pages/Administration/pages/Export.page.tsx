@@ -2,6 +2,7 @@ import React from "react"
 
 import { Button, Icon } from "@fider/components"
 import { AdminBasePage } from "../components/AdminBasePage"
+import { ImportPostsSection } from "../components/ImportPostsSection"
 import IconDownload from "@fider/assets/images/heroicons-download.svg"
 
 export default class ExportPage extends AdminBasePage<any, any> {
@@ -22,6 +23,8 @@ export default class ExportPage extends AdminBasePage<any, any> {
           <Icon sprite={IconDownload} />
           <span>posts.csv</span>
         </Button>
+
+        <ImportPostsSection />
 
         <div className="mt-8">
           <h2 className="text-display">Backup your data</h2>

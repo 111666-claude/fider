@@ -8,11 +8,10 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/julienschmidt/httprouter"
-
-	"strings"
 
 	"github.com/getfider/fider/app"
 	"github.com/getfider/fider/app/actions"
@@ -359,6 +358,15 @@ func (c *Context) SetUser(user *entity.User) {
 		c.Context = log.WithProperty(c.Context, log.PropertyKeyUserID, user.ID)
 	}
 	c.Set(app.UserCtxKey, user)
+}
+
+// WithUser returns a child context that carries the given user instead of the
+// request user. The request itself (transaction, tenant, request data) is
+// preserved, so bus handlers run in the same transaction but attribute writes
+// to the given user.
+func (c *Context) WithUser(user *entity.User) context.Context {
+	ctx := context.WithValue(c.Context, app.UserCtxKey, user)
+	return log.WithProperty(ctx, log.PropertyKeyUserID, user.ID)
 }
 
 // SetAuthenticatedByAPIKey marks the current user as authenticated with an API key

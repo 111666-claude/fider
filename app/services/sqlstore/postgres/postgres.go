@@ -70,6 +70,10 @@ func (s Service) Init() {
 	bus.AddHandler(setPostResponse)
 	bus.AddHandler(postIsReferenced)
 
+	bus.AddHandler(savePostImportBatch)
+	bus.AddHandler(getPostImportBatch)
+	bus.AddHandler(markPostImportBatchConfirmed)
+
 	bus.AddHandler(setAttachments)
 	bus.AddHandler(getAttachments)
 	bus.AddHandler(uploadImage)

@@ -1,6 +1,7 @@
 export * from "./user"
 export * from "./tag"
 export * from "./post"
+export * from "./postImport"
 export * from "./tenant"
 export * from "./notification"
 export * from "./invite"
