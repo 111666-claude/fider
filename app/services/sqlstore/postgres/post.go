@@ -97,7 +97,8 @@ var (
 																d.status AS original_status,
 																COALESCE(agg_t.tags, ARRAY[]::text[]) AS tags,
 																COALESCE(%s, false) AS has_voted,
-																p.is_approved
+																p.is_approved,
+																p.moderation_declined_by
 													FROM posts p
 													INNER JOIN users u
 													ON u.id = p.user_id
@@ -114,7 +115,7 @@ var (
 													ON agg_s.post_id = p.id
 													LEFT JOIN agg_tags agg_t
 													ON agg_t.post_id = p.id
-													WHERE p.status != ` + strconv.Itoa(int(enum.PostDeleted)) + ` AND %s`
+													WHERE %s`
 )
 
 func postIsReferenced(ctx context.Context, q *query.PostIsReferenced) error {
@@ -572,7 +573,9 @@ func buildPostQuery(user *entity.User, filter string, moderationFilter string) s
 		approvalFilter = " AND p.is_approved = true"
 	}
 
-	combinedFilter := filter + approvalFilter
+	// Deleted posts never show up in listings, not even to staff or their author
+	statusFilter := fmt.Sprintf("p.status != %d AND ", int(enum.PostDeleted))
+	combinedFilter := statusFilter + filter + approvalFilter
 	return fmt.Sprintf(sqlSelectPostsWhere, tagCondition, hasVotedSubQuery, combinedFilter)
 }
 
@@ -601,6 +604,16 @@ func buildSinglePostQuery(user *entity.User, filter string) string {
 		approvalFilter = " AND p.is_approved = true"
 	}
 
-	combinedFilter := filter + approvalFilter
+	// Deleted posts are hidden, but a post declined during moderation stays
+	// visible to staff and to its author so the decision can be appealed.
+	// Everyone else — including anonymous visitors — never sees it.
+	statusFilter := fmt.Sprintf("p.status != %d", int(enum.PostDeleted))
+	if user != nil && user.IsCollaborator() {
+		statusFilter = fmt.Sprintf("(p.status != %d OR p.moderation_declined_by IS NOT NULL)", int(enum.PostDeleted))
+	} else if user != nil {
+		statusFilter = fmt.Sprintf("(p.status != %d OR (p.moderation_declined_by IS NOT NULL AND p.user_id = %d))", int(enum.PostDeleted), user.ID)
+	}
+
+	combinedFilter := statusFilter + " AND " + filter + approvalFilter
 	return fmt.Sprintf(sqlSelectPostsWhere, tagCondition, hasVotedSubQuery, combinedFilter)
 }

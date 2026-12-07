@@ -23,6 +23,9 @@ type Post struct {
 	Response      *PostResponse   `json:"response,omitempty"`
 	Tags          []string        `json:"tags"`
 	IsApproved    bool            `json:"isApproved"`
+	// ModerationDeclinedBy is the ID of the staff member who declined the post
+	// during moderation, if that ever happened. It is never overwritten.
+	ModerationDeclinedBy *int `json:"moderationDeclinedBy,omitempty"`
 }
 
 // CanBeVoted returns true if this post can have its vote changed

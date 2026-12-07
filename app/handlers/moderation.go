@@ -36,12 +36,28 @@ func GetModerationItems() web.HandlerFunc {
 func GetModerationCount() web.HandlerFunc {
 	return func(c *web.Context) error {
 		q := &query.GetModerationCount{}
+		appeals := &query.GetPendingAppealCount{}
+		if err := bus.Dispatch(c, q, appeals); err != nil {
+			return c.Failure(err)
+		}
+
+		return c.Ok(web.Map{
+			"count":   q.Result,
+			"appeals": appeals.Result,
+		})
+	}
+}
+
+// GetModerationAppeals returns all appeals waiting for a ruling
+func GetModerationAppeals() web.HandlerFunc {
+	return func(c *web.Context) error {
+		q := &query.GetPendingAppeals{}
 		if err := bus.Dispatch(c, q); err != nil {
 			return c.Failure(err)
 		}
 
 		return c.Ok(web.Map{
-			"count": q.Result,
+			"items": q.Result,
 		})
 	}
 }

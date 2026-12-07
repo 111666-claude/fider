@@ -16,7 +16,7 @@ export const ModerationIndicator = () => {
         const response = await fetch("/_api/admin/moderation/count")
         if (response.ok) {
           const data = await response.json()
-          setCount(data.count || 0)
+          setCount((data.count || 0) + (data.appeals || 0))
         }
       } catch (error) {
         console.error("Failed to fetch moderation count:", error)

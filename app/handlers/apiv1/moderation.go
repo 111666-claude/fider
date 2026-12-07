@@ -38,6 +38,12 @@ func DeclinePost() web.HandlerFunc {
 			return c.Failure(err)
 		}
 
+		getPost := &query.GetPostByID{PostID: postID}
+		if err := bus.Dispatch(c, getPost); err != nil {
+			return c.Failure(err)
+		}
+		c.Enqueue(tasks.NotifyAboutDeclinedPost(getPost.Result))
+
 		return c.Ok(web.Map{})
 	}
 }
@@ -96,6 +102,8 @@ func DeclinePostAndBlock() web.HandlerFunc {
 		if err != nil {
 			return c.Failure(err)
 		}
+
+		c.Enqueue(tasks.NotifyAboutDeclinedPost(getPost.Result))
 
 		return c.Ok(web.Map{})
 	}

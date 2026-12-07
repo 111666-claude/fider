@@ -5,6 +5,9 @@ import "errors"
 // ErrNotFound represents an object not found error
 var ErrNotFound = errors.New("object not found")
 
+// ErrConflict represents a state conflict, e.g. ruling twice on the same appeal
+var ErrConflict = errors.New("object is in a conflicting state")
+
 // InvitePlaceholder represents the placeholder used by members to invite other users
 var InvitePlaceholder = "%invite%"
 

@@ -183,6 +183,7 @@ func routes(r *web.Engine) *web.Engine {
 			proUi.Get("/admin/moderation", handlers.ModerationPage())
 			proUi.Get("/_api/admin/moderation/items", handlers.GetModerationItems())
 			proUi.Get("/_api/admin/moderation/count", handlers.GetModerationCount())
+			proUi.Get("/_api/admin/moderation/appeals", handlers.GetModerationAppeals())
 		}
 
 		// From this step, only Administrators are allowed
@@ -253,6 +254,9 @@ func routes(r *web.Engine) *web.Engine {
 		membersApi.Put("/api/v1/posts/:number", apiv1.UpdatePost())
 		membersApi.Post("/api/v1/posts/:number/comments/:id/reactions/:reaction", apiv1.ToggleReaction())
 		membersApi.Post("/api/v1/posts/:number/comments", apiv1.PostComment())
+		membersApi.Post("/api/v1/posts/:number/appeal", apiv1.SubmitAppeal())
+		membersApi.Delete("/api/v1/posts/:number/appeal", apiv1.WithdrawAppeal())
+		membersApi.Get("/api/v1/posts/:number/appeal", apiv1.GetAppeal())
 		membersApi.Put("/api/v1/posts/:number/comments/:id", apiv1.UpdateComment())
 		membersApi.Delete("/api/v1/posts/:number/comments/:id", apiv1.DeleteComment())
 		membersApi.Post("/api/v1/posts/:number/votes", apiv1.AddVote())
@@ -285,6 +289,7 @@ func routes(r *web.Engine) *web.Engine {
 			proStaffApi.Post("/api/v1/admin/moderation/posts/:id/decline", apiv1.DeclinePost())
 			proStaffApi.Post("/api/v1/admin/moderation/comments/:id/approve", apiv1.ApproveComment())
 			proStaffApi.Post("/api/v1/admin/moderation/comments/:id/decline", apiv1.DeclineComment())
+			proStaffApi.Post("/api/v1/admin/moderation/appeals/:id/resolve", apiv1.ResolveAppeal())
 		}
 
 		staffApi.Use(middlewares.BlockLockedTenants())

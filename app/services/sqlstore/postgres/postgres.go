@@ -168,6 +168,15 @@ func (s Service) Init() {
 	bus.AddHandler(getModerationItems)
 	bus.AddHandler(getModerationCount)
 	bus.AddHandler(trustUser)
+
+	bus.AddHandler(submitAppeal)
+	bus.AddHandler(withdrawAppeal)
+	bus.AddHandler(resolveAppeal)
+	bus.AddHandler(restoreDeclinedPost)
+	bus.AddHandler(getAppealByPost)
+	bus.AddHandler(getAppealByID)
+	bus.AddHandler(getPendingAppeals)
+	bus.AddHandler(getPendingAppealCount)
 }
 
 type SqlHandler func(trx *dbx.Trx, tenant *entity.Tenant, user *entity.User) error

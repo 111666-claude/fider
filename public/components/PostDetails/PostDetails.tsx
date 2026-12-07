@@ -29,6 +29,7 @@ import {
   Dropdown,
 } from "@fider/components"
 import { CommentInput } from "@fider/pages/ShowPost/components/CommentInput"
+import { AppealPanel } from "@fider/pages/ShowPost/components/AppealPanel"
 import { ShowComment } from "@fider/pages/ShowPost/components/ShowComment"
 import { groupThreads } from "@fider/pages/ShowPost/components/groupThreads"
 import { VoteSection } from "@fider/pages/ShowPost/components/VoteSection"
@@ -414,31 +415,42 @@ export const PostDetails: React.FC<PostDetailsProps> = (props) => {
           {/* Moderation status banner for unapproved posts */}
           {!editMode && !post.isApproved && (
             <div>
-              {fider.session.isAuthenticated && (
+              {fider.session.isAuthenticated && !post.moderationDeclinedBy && (
                 <div className="text-muted text-sm p-3 bg-yellow-50 rounded-md mt-2 border-yellow-500">
                   <Trans id="showpost.moderation.awaiting">Awaiting moderation.</Trans>
                 </div>
               )}
 
-              {/* Admin moderation buttons */}
-              {fider.session.isAuthenticated && fider.session.showModerationControls && fider.session.user.isCollaborator && (
-                <div className="p-3 bg-blue-50 rounded border-l-4 border-blue-500 mt-4">
-                  <div className="mb-2 text-sm font-medium text-blue-800">
-                    <Trans id="showpost.moderation.admin.title">Moderation</Trans>
-                  </div>
-                  <div className="text-sm text-blue-700 mb-3">
-                    <Trans id="showpost.moderation.admin.description">This idea needs your approval before being published</Trans>
-                  </div>
-                  <HStack spacing={2}>
-                    <Button variant="primary" size="small" onClick={handleApprovePost}>
-                      <Trans id="action.publish">Publish</Trans>
-                    </Button>
-                    <Button variant="danger" size="small" onClick={handleDeclinePost}>
-                      <Trans id="action.delete">Delete</Trans>
-                    </Button>
-                  </HStack>
+              {/* Declined during moderation: staff see a note, the author gets the appeal panel */}
+              {post.moderationDeclinedBy != null && fider.session.isAuthenticated && fider.session.user.isCollaborator && (
+                <div className="text-sm p-3 bg-red-50 rounded-md mt-2 border-red-500">
+                  <Trans id="showpost.moderation.declined.note">This post was declined during moderation. Appeals are reviewed in the moderation queue.</Trans>
                 </div>
               )}
+              {post.moderationDeclinedBy != null && <AppealPanel post={post} />}
+
+              {/* Admin moderation buttons */}
+              {fider.session.isAuthenticated &&
+                fider.session.showModerationControls &&
+                fider.session.user.isCollaborator &&
+                post.moderationDeclinedBy == null && (
+                  <div className="p-3 bg-blue-50 rounded border-l-4 border-blue-500 mt-4">
+                    <div className="mb-2 text-sm font-medium text-blue-800">
+                      <Trans id="showpost.moderation.admin.title">Moderation</Trans>
+                    </div>
+                    <div className="text-sm text-blue-700 mb-3">
+                      <Trans id="showpost.moderation.admin.description">This idea needs your approval before being published</Trans>
+                    </div>
+                    <HStack spacing={2}>
+                      <Button variant="primary" size="small" onClick={handleApprovePost}>
+                        <Trans id="action.publish">Publish</Trans>
+                      </Button>
+                      <Button variant="danger" size="small" onClick={handleDeclinePost}>
+                        <Trans id="action.delete">Delete</Trans>
+                      </Button>
+                    </HStack>
+                  </div>
+                )}
             </div>
           )}
 

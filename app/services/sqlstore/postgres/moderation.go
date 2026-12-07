@@ -42,7 +42,19 @@ func declinePost(ctx context.Context, c *cmd.DeclinePost) error {
 			Status: enum.PostDeleted,
 		}
 
-		return bus.Dispatch(ctx, setResponse)
+		if err := bus.Dispatch(ctx, setResponse); err != nil {
+			return err
+		}
+
+		// Record who declined the post during moderation: this makes the post
+		// appealable and is the original moderation record appeals refer to
+		_, err := trx.Execute(`
+			UPDATE posts SET moderation_declined_by = $3
+			WHERE id = $1 AND tenant_id = $2`, c.PostID, tenant.ID, user.ID)
+		if err != nil {
+			return errors.Wrap(err, "failed to record moderation decline")
+		}
+		return nil
 	})
 }
 
@@ -124,6 +136,13 @@ func bulkDeclineItems(ctx context.Context, c *cmd.BulkDeclineItems) error {
 
 				if err := bus.Dispatch(ctx, setResponse); err != nil {
 					return errors.Wrap(err, "failed to bulk decline post")
+				}
+
+				_, err := trx.Execute(`
+					UPDATE posts SET moderation_declined_by = $3
+					WHERE id = $1 AND tenant_id = $2`, postID, tenant.ID, user.ID)
+				if err != nil {
+					return errors.Wrap(err, "failed to record moderation decline")
 				}
 			}
 		}

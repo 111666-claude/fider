@@ -283,6 +283,10 @@ func (c *Context) Failure(err error) error {
 		return c.NotFound()
 	}
 
+	if cause == app.ErrConflict {
+		return c.JSON(http.StatusConflict, Map{"error": "The resource is in a conflicting state"})
+	}
+
 	if renderErr := c.Page(http.StatusInternalServerError, Props{
 		Page:        "Error/Error500.page",
 		Title:       "Shoot! Well, this is unexpected…",

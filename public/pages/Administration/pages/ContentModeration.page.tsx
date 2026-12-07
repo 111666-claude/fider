@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react"
 import { Button, Avatar, Loader, Icon, Markdown } from "@fider/components/common"
 import { HStack, VStack } from "@fider/components/layout"
 import { actions, chopString, http, notify } from "@fider/services"
-import { User, UserStatus } from "@fider/models"
+import { AppealItem, User, UserStatus } from "@fider/models"
 import { useFider } from "@fider/hooks"
 import { Trans } from "@lingui/react/macro"
 import IconCheck from "@fider/assets/images/heroicons-check.svg"
@@ -28,21 +28,26 @@ interface ModerationItem {
 
 interface ContentModerationPageState {
   items: ModerationItem[]
+  appeals: AppealItem[]
   loading: boolean
 }
 
 const ContentModerationPage = () => {
   const [state, setState] = useState<ContentModerationPageState>({
     items: [],
+    appeals: [],
     loading: true,
   })
   const fider = useFider()
 
   const fetchItems = async () => {
     setState((prev) => ({ ...prev, loading: true }))
-    const result = await http.get<{ items: ModerationItem[] }>("/_api/admin/moderation/items")
-    if (result.ok) {
-      setState({ items: result.data.items, loading: false })
+    const [itemsResult, appealsResult] = await Promise.all([
+      http.get<{ items: ModerationItem[] }>("/_api/admin/moderation/items"),
+      http.get<{ items: AppealItem[] }>("/_api/admin/moderation/appeals"),
+    ])
+    if (itemsResult.ok && appealsResult.ok) {
+      setState({ items: itemsResult.data.items, appeals: appealsResult.data.items, loading: false })
     } else {
       setState((prev) => ({ ...prev, loading: false }))
       notify.error(<Trans id="moderation.fetch.error">Failed to fetch moderation items</Trans>)
@@ -171,6 +176,85 @@ const ContentModerationPage = () => {
     window.location.href = link
   }
 
+  const handleResolveAppeal = (appealId: number, approve: boolean) => async () => {
+    const result = await actions.resolveAppeal(appealId, approve)
+    if (result.ok) {
+      notify.success(
+        approve ? (
+          <Trans id="moderation.appeal.approved">Appeal approved and post published</Trans>
+        ) : (
+          <Trans id="moderation.appeal.upheld">Appeal reviewed, moderation decision upheld</Trans>
+        )
+      )
+      setState((prev) => ({
+        ...prev,
+        appeals: prev.appeals.filter((item) => item.appeal.id !== appealId),
+      }))
+    } else {
+      // Most likely another moderator ruled on the appeal first; refresh the queue
+      notify.error(<Trans id="moderation.appeal.resolve.error">Failed to resolve the appeal — it may have been resolved already</Trans>)
+      fetchItems()
+    }
+  }
+
+  const renderAppealItem = (item: AppealItem) => {
+    const link = `/posts/${item.postNumber}/${item.postSlug}`
+    const isDecliner = fider.session.isAuthenticated && item.appeal.declinedBy?.id === fider.session.user.id
+
+    return (
+      <div key={`appeal-${item.appeal.id}`} className="c-moderation-item" onClick={() => handlePostClick(link)}>
+        <div className="c-moderation-item__content">
+          <div className="c-moderation-item__header">
+            <HStack spacing={4} align="start">
+              <Avatar user={item.appeal.user} size="large" />
+              <VStack spacing={1} className="flex-grow c-moderation-item__user-info">
+                <div className="text-semibold c-moderation-item__user-name">{item.appeal.user.name}</div>
+                {item.appeal.declinedBy && (
+                  <div className="text-muted text-sm">
+                    <Trans id="moderation.appeal.declinedby">Declined by {item.appeal.declinedBy.name}</Trans>
+                  </div>
+                )}
+              </VStack>
+            </HStack>
+            <div className="c-moderation-item__timestamp">
+              <Moment date={item.appeal.createdAt} locale={fider.currentLocale} />
+            </div>
+          </div>
+
+          <VStack spacing={2} className="c-moderation-item__body">
+            <h3 className="text-semibold m-0">{item.postTitle}</h3>
+            <div className="text-body text-break">
+              <Markdown text={chopString(item.appeal.reason, 400)} style="plainText" />
+            </div>
+
+            <div className="c-moderation-item__actions invisible" onClick={(e) => e.stopPropagation()}>
+              {isDecliner ? (
+                <span className="text-muted text-sm">
+                  <Trans id="moderation.appeal.notyours">You declined this post — another moderator must review the appeal.</Trans>
+                </span>
+              ) : (
+                <>
+                  <Button size="small" variant="secondary" onClick={handleResolveAppeal(item.appeal.id, true)}>
+                    <Icon sprite={IconCheck} />
+                    <span>
+                      <Trans id="action.appeal.approve">Approve appeal</Trans>
+                    </span>
+                  </Button>
+                  <Button size="small" variant="secondary" onClick={handleResolveAppeal(item.appeal.id, false)}>
+                    <Icon sprite={IconX} />
+                    <span>
+                      <Trans id="action.appeal.uphold">Uphold decline</Trans>
+                    </span>
+                  </Button>
+                </>
+              )}
+            </div>
+          </VStack>
+        </div>
+      </div>
+    )
+  }
+
   const renderModerationItem = (item: ModerationItem) => {
     const title = item.type == "post" ? item.title : item.postTitle
     const link = item.type == "post" ? `/posts/${item.postNumber}/${item.postSlug}` : `/posts/${item.postNumber}/${item.postSlug}#comment-${item.id}`
@@ -265,14 +349,23 @@ const ContentModerationPage = () => {
         <div className="c-moderation-page">
           {state.loading ? (
             <Loader />
-          ) : state.items.length === 0 ? (
-            <div className="text-center p-8 rounded mt-4">
-              <p>
-                <Trans id="moderation.empty">All content has been moderated. You&apos;re all caught up!</Trans>
-              </p>
-            </div>
           ) : (
             <>
+              {state.items.length === 0 && state.appeals.length === 0 && (
+                <div className="text-center p-8 rounded mt-4">
+                  <p>
+                    <Trans id="moderation.empty">All content has been moderated. You&apos;re all caught up!</Trans>
+                  </p>
+                </div>
+              )}
+
+              {state.appeals.length > 0 && (
+                <>
+                  {renderDivider("Appeals", state.appeals.length)}
+                  <div className="c-moderation-page__list">{state.appeals.map(renderAppealItem)}</div>
+                </>
+              )}
+
               {posts.length > 0 && (
                 <>
                   {renderDivider("New ideas", posts.length)}

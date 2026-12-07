@@ -15,6 +15,31 @@ export interface Post {
   commentsCount: number
   tags: string[]
   isApproved: boolean
+  moderationDeclinedBy?: number | null
+}
+
+export type AppealStatus = "pending" | "approved" | "upheld" | "withdrawn"
+
+export interface PostAppeal {
+  id: number
+  postId: number
+  reason: string
+  status: AppealStatus
+  user: User
+  originalResponse?: string
+  declinedBy?: User
+  declinedAt?: string
+  createdAt: string
+  resolvedAt?: string
+  resolvedBy?: User
+}
+
+export interface AppealItem {
+  appeal: PostAppeal
+  postId: number
+  postNumber: number
+  postSlug: string
+  postTitle: string
 }
 
 export class PostStatus {

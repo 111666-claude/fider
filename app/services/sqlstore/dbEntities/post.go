@@ -34,6 +34,8 @@ type Post struct {
 	OriginalStatus dbx.NullInt    `db:"original_status"`
 	Tags           pq.StringArray `db:"tags"`
 	IsApproved     bool           `db:"is_approved"`
+	// ModerationDeclinedBy is the staff member who declined the post during moderation
+	ModerationDeclinedBy dbx.NullInt `db:"moderation_declined_by"`
 }
 
 func (i *Post) ToModel(ctx context.Context) *entity.Post {
@@ -51,6 +53,11 @@ func (i *Post) ToModel(ctx context.Context) *entity.Post {
 		Status:        enum.PostStatus(i.Status),
 		Tags:          i.Tags,
 		IsApproved:    i.IsApproved,
+	}
+
+	if i.ModerationDeclinedBy.Valid {
+		declinedBy := int(i.ModerationDeclinedBy.Int64)
+		post.ModerationDeclinedBy = &declinedBy
 	}
 
 	if i.Response.Valid {

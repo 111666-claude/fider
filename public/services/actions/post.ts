@@ -1,5 +1,5 @@
 import { http, Result, querystring } from "@fider/services"
-import { Post, Vote, ImageUpload, UserNames, Comment } from "@fider/models"
+import { Post, Vote, ImageUpload, UserNames, Comment, PostAppeal } from "@fider/models"
 
 export const getAllPosts = async (): Promise<Result<Post[]>> => {
   return await http.get<Post[]>("/api/v1/posts")
@@ -168,4 +168,20 @@ export const approveCommentAndVerify = async (commentID: number): Promise<Result
 
 export const declineCommentAndBlock = async (commentID: number): Promise<Result> => {
   return http.post(`/api/v1/admin/moderation/comments/${commentID}/decline-and-block`).then(http.event("comment", "decline-and-block"))
+}
+
+export const submitAppeal = async (postNumber: number, reason: string): Promise<Result<PostAppeal>> => {
+  return http.post<PostAppeal>(`/api/v1/posts/${postNumber}/appeal`, { reason }).then(http.event("post", "appeal"))
+}
+
+export const withdrawAppeal = async (postNumber: number): Promise<Result> => {
+  return http.delete(`/api/v1/posts/${postNumber}/appeal`).then(http.event("post", "withdraw-appeal"))
+}
+
+export const getAppeal = async (postNumber: number): Promise<Result<{ appeal: PostAppeal | null }>> => {
+  return http.get<{ appeal: PostAppeal | null }>(`/api/v1/posts/${postNumber}/appeal`)
+}
+
+export const resolveAppeal = async (appealID: number, approve: boolean): Promise<Result> => {
+  return http.post(`/api/v1/admin/moderation/appeals/${appealID}/resolve`, { approve }).then(http.event("appeal", "resolve"))
 }
