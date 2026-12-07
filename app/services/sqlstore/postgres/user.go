@@ -189,6 +189,18 @@ func changeUserRole(ctx context.Context, c *cmd.ChangeUserRole) error {
 		if err != nil {
 			return errors.Wrap(err, "failed to change user's role")
 		}
+
+		// Tag scopes only apply to collaborators. Drop them on any other role so
+		// a later re-promotion starts as an unscoped, tenant-wide moderator
+		// instead of silently inheriting a stale scope.
+		if c.Role != enum.RoleCollaborator {
+			if _, err := trx.Execute(
+				"DELETE FROM moderator_tag_scopes WHERE tenant_id = $1 AND user_id = $2",
+				tenant.ID, c.UserID,
+			); err != nil {
+				return errors.Wrap(err, "failed to clear moderation scope on role change")
+			}
+		}
 		return nil
 	})
 }

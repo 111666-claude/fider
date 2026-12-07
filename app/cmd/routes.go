@@ -305,6 +305,11 @@ func routes(r *web.Engine) *web.Engine {
 		adminApi.Put("/api/v1/tags/:slug", apiv1.CreateEditTag())
 		adminApi.Delete("/api/v1/tags/:slug", apiv1.DeleteTag())
 
+		// Tag-scoped moderator permissions: administrators configure which tags
+		// bound each collaborator's moderation access.
+		adminApi.Get("/api/v1/users/:userID/moderation-scope", handlers.GetModerationScope())
+		adminApi.Put("/api/v1/users/:userID/moderation-scope", handlers.SetModerationScope())
+
 		// Pro features (available to self-hosters and pro hosted customers).
 		// Trusting and blocking users stays admin-only; plain approve/decline is in staffApi.
 		proAdminApi := adminApi.Group()

@@ -33,6 +33,8 @@
   "validation.custom.maximagepixels": "The image dimensions are too large. Please upload an image with a lower resolution.",
   "validation.custom.imageprocessingbusy": "The server is busy processing other images. Please try again in a moment.",
   "validation.custom.invalidemoji": "Invalid reaction emoji.",
+  "validation.custom.invalidmoderationscopetarget": "Tag scopes can only be set for collaborators.",
+  "validation.custom.invalidtag": "One or more tags were not found.",
   "enum.poststatus.open": "Open",
   "enum.poststatus.started": "Started",
   "enum.poststatus.completed": "Completed",

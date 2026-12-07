@@ -27,7 +27,7 @@ func NotifyAboutNewComment(comment *entity.Comment, post *entity.Post) worker.Ta
 	if !comment.IsApproved {
 		return notifyAwaitingApproval("Notify about comment awaiting approval", func() awaitingApproval { return commentAwaitingApproval(comment, post) })
 	}
-	return notifyAboutNewComment("Notify about new comment", comment, post, audienceFor(post.IsApproved), 0)
+	return notifyAboutNewComment("Notify about new comment", comment, post, audienceFor(post.IsApproved, post), 0)
 }
 
 // NotifyAboutApprovedComment sends the notifications that were held back while the comment was pending,
@@ -162,7 +162,7 @@ func NotifyAboutUpdatedComment(post *entity.Post, comment *entity.Comment) worke
 			authorID:        author.ID,
 			mentions:        mentions,
 			alreadyNotified: mN.Result,
-			aud:             audienceFor(post.IsApproved),
+			aud:             audienceFor(post.IsApproved, post),
 		}
 		onWeb, err := pickRecipients(c, post, enum.NotificationChannelWeb, rules)
 		if err != nil {

@@ -100,11 +100,12 @@ func getCommentByID(ctx context.Context, q *query.GetCommentByID) error {
 	return using(ctx, func(trx *dbx.Trx, tenant *entity.Tenant, user *entity.User) error {
 		q.Result = nil
 
-		query := fmt.Sprintf(`SELECT c.id, 
-							c.parent_id, 
-							c.content, 
-							c.created_at, 
-							c.edited_at, 
+		query := fmt.Sprintf(`SELECT c.id,
+							c.post_id,
+							c.parent_id,
+							c.content,
+							c.created_at,
+							c.edited_at,
 							c.is_approved,
 							u.id AS user_id, 
 							u.name AS user_name,
@@ -141,6 +142,7 @@ func getCommentByID(ctx context.Context, q *query.GetCommentByID) error {
 		}
 
 		q.Result = comment.ToModel(ctx)
+		q.ResultPostID = comment.PostID
 		return nil
 	})
 }

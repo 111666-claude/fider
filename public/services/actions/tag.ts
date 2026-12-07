@@ -1,6 +1,12 @@
 import { http, Result } from "@fider/services/http"
 import { Tag } from "@fider/models"
 
+// listTags returns every tag of the current tenant. Collaborators also receive
+// private tags, which is what the moderation-scope editor needs.
+export const listTags = async (): Promise<Result<Tag[]>> => {
+  return http.get<Tag[]>(`/api/v1/tags`)
+}
+
 export const createTag = async (name: string, color: string, isPublic: boolean): Promise<Result<Tag>> => {
   return http.post<Tag>(`/api/v1/tags`, { name, color, isPublic }).then(http.event("tag", "create"))
 }

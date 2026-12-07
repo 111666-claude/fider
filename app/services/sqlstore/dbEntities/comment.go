@@ -11,6 +11,7 @@ import (
 
 type Comment struct {
 	ID             int            `db:"id"`
+	PostID         int            `db:"post_id"`
 	ParentID       dbx.NullInt    `db:"parent_id"`
 	Content        string         `db:"content"`
 	CreatedAt      time.Time      `db:"created_at"`

@@ -8,6 +8,7 @@ import IconCheck from "@fider/assets/images/heroicons-check.svg"
 import HeroIconFilter from "@fider/assets/images/heroicons-filter.svg"
 import { actions, Fider, Result } from "@fider/services"
 import { AdminPageContainer } from "../components/AdminBasePage"
+import { ModerationScopeModal } from "../components/ModerationScopeModal"
 import { HStack, VStack } from "@fider/components/layout"
 
 interface ManageMembersPageProps {
@@ -35,12 +36,15 @@ const getLevel = (user: User): Level => {
 interface UserListItemProps {
   user: User
   onChangeLevel: (user: User, level: Level) => Promise<void>
+  onEditScope: (user: User) => void
   isLast?: boolean
 }
 
 const UserListItem = (props: UserListItemProps) => {
   const current = getLevel(props.user)
   const badge = levels.find((l) => l.level === current)
+  const isCollaborator = props.user.role === UserRole.Collaborator
+  const canManage = Fider.session.user.id !== props.user.id && Fider.session.user.isAdministrator
 
   return (
     <div
@@ -58,8 +62,18 @@ const UserListItem = (props: UserListItemProps) => {
 
       <div>{badge && <span className={`text-xs px-2 py-1 rounded ${badge.badgeClass}`}>{badge.label.toLowerCase()}</span>}</div>
 
-      <div className="flex justify-end relative">
-        {Fider.session.user.id !== props.user.id && Fider.session.user.isAdministrator && (
+      <div className="flex justify-end relative flex-items-center gap-2">
+        {canManage && isCollaborator && (
+          <button
+            type="button"
+            className="text-xs text-blue-700 hover:underline whitespace-nowrap"
+            onClick={() => props.onEditScope(props.user)}
+            title="Restrict this collaborator to specific tags"
+          >
+            Tag scope
+          </button>
+        )}
+        {canManage && (
           <div className="relative z-10">
             <Dropdown fullsceenSm renderHandle={<Icon sprite={IconDotsHorizontal} width="16" height="16" />}>
               {levels.map(({ level, label }) => (
@@ -83,6 +97,7 @@ export default function ManageMembersPage(props: ManageMembersPageProps) {
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(props.totalPages)
   const [searchTimeoutId, setSearchTimeoutId] = useState<number | undefined>(undefined)
+  const [scopeUser, setScopeUser] = useState<User | null>(null)
   const pageSize = 10
 
   // Initialize state from URL parameters and load first page
@@ -232,7 +247,7 @@ export default function ManageMembersPage(props: ManageMembersPageProps) {
         </div>
         <div>
           {users.map((user, index) => (
-            <UserListItem key={user.id} user={user} onChangeLevel={handleChangeLevel} isLast={index === users.length - 1} />
+            <UserListItem key={user.id} user={user} onChangeLevel={handleChangeLevel} onEditScope={setScopeUser} isLast={index === users.length - 1} />
           ))}
         </div>
       </VStack>
@@ -246,7 +261,8 @@ export default function ManageMembersPage(props: ManageMembersPageProps) {
           <strong>Administrators</strong> have full access to edit and manage content, permissions and all site settings.
         </li>
         <li>
-          <strong>Collaborators</strong> can edit and manage content, but not permissions and settings.
+          <strong>Collaborators</strong> can edit and manage content, but not permissions and settings. Use <strong>Tag scope</strong> to limit a collaborator
+          to posts carrying specific tags; collaborators without a scope moderate the whole site.
         </li>
         <li>
           <strong>Trusted members</strong> won&apos;t need to have their content moderated if moderation is enabled.
@@ -255,6 +271,17 @@ export default function ManageMembersPage(props: ManageMembersPageProps) {
           <strong>Blocked</strong> users are unable to sign into this site.
         </li>
       </ul>
+
+      {scopeUser && (
+        <ModerationScopeModal
+          user={scopeUser}
+          isOpen={scopeUser !== null}
+          onClose={() => setScopeUser(null)}
+          onSaved={() => {
+            /* scope lives server-side and is re-evaluated on every request; no local state to update */
+          }}
+        />
+      )}
     </AdminPageContainer>
   )
 }

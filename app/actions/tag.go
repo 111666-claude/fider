@@ -104,7 +104,31 @@ type AssignUnassignTag struct {
 
 // IsAuthorized returns true if current user is authorized to perform this action
 func (action *AssignUnassignTag) IsAuthorized(ctx context.Context, user *entity.User) bool {
-	return user != nil && user.IsCollaborator()
+	if user == nil || !user.IsCollaborator() {
+		return false
+	}
+
+	// Unscoped collaborators and administrators keep tenant-wide access; the
+	// Validate step still resolves the tag/post and reports a 404 when either
+	// is missing, matching the historical handler contract.
+	if !user.HasModerationScope() {
+		return true
+	}
+
+	getPost := &query.GetPostByNumber{Number: action.Number}
+	getSlug := &query.GetTagBySlug{Slug: action.Slug}
+	if err := bus.Dispatch(ctx, getPost, getSlug); err != nil {
+		return false
+	}
+	action.Post = getPost.Result
+	action.Tag = getSlug.Result
+
+	// A scoped collaborator must both cover the tag being toggled and already
+	// moderate the post. Requiring the post too means a moderator cannot pull
+	// an out-of-scope post into their own scope by assigning one of their tags:
+	// reaching an out-of-scope post stays denied until an unscoped moderator
+	// or administrator tags it.
+	return user.CanModerateTagSlug(action.Tag.Slug) && user.CanModeratePost(action.Post)
 }
 
 // Validate if current model is valid

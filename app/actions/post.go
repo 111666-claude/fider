@@ -58,6 +58,15 @@ func (action *CreateNewPost) IsAuthorized(ctx context.Context, user *entity.User
 				return false
 			}
 		}
+	} else if env.Config.PostCreationWithTagsEnabled && user.HasModerationScope() {
+		// A scoped collaborator creating a post can only attach tags inside
+		// their own scope. Public tags outside the scope would let the post
+		// escape their reach immediately after creation.
+		for _, tag := range action.Tags {
+			if !user.CanModerateTagSlug(tag.Slug) {
+				return false
+			}
+		}
 	}
 	return true
 }
@@ -124,7 +133,9 @@ func (input *UpdatePost) OnPreExecute(ctx context.Context) error {
 // IsAuthorized returns true if current user is authorized to perform this action
 func (input *UpdatePost) IsAuthorized(ctx context.Context, user *entity.User) bool {
 	if user.IsCollaborator() {
-		return true
+		// Scoped collaborators may only edit posts inside their tag scope;
+		// administrators and unscoped collaborators can edit any post.
+		return canModeratePost(ctx, user, input.Post)
 	}
 
 	timeAgo := time.Now().UTC().Sub(input.Post.CreatedAt)
@@ -283,11 +294,20 @@ type SetResponse struct {
 	OriginalNumber int             `json:"originalNumber"`
 
 	Original *entity.Post
+	Post     *entity.Post
 }
 
 // IsAuthorized returns true if current user is authorized to perform this action
 func (action *SetResponse) IsAuthorized(ctx context.Context, user *entity.User) bool {
-	return user != nil && user.IsCollaborator()
+	if user == nil || !user.IsCollaborator() {
+		return false
+	}
+	post, err := postFromNumber(ctx, action.Number)
+	if err != nil {
+		return false
+	}
+	action.Post = post
+	return canModeratePost(ctx, user, post)
 }
 
 // Validate if current model is valid
@@ -380,7 +400,12 @@ func (action *EditComment) IsAuthorized(ctx context.Context, user *entity.User) 
 
 	action.Post = postByNumber.Result
 	action.Comment = commentByID.Result
-	return user.ID == action.Comment.User.ID || user.IsCollaborator()
+	if user.ID == action.Comment.User.ID {
+		return true
+	}
+	// A collaborator editing someone else's comment must have the comment's
+	// parent post inside their tag scope.
+	return user.IsCollaborator() && canModeratePost(ctx, user, action.Post)
 }
 
 // Validate if current model is valid
@@ -444,7 +469,8 @@ func (action *DeleteComment) IsAuthorized(ctx context.Context, user *entity.User
 		return false
 	}
 
-	return user.ID == commentByID.Result.User.ID || user.IsCollaborator()
+	return user.ID == commentByID.Result.User.ID ||
+		(user.IsCollaborator() && canModeratePost(ctx, user, postByNumber.Result))
 }
 
 // Validate if current model is valid

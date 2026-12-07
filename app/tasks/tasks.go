@@ -45,26 +45,48 @@ func getActiveSubscribers(ctx context.Context, post *entity.Post, channel enum.N
 // audience controls who receives notifications about a post or comment.
 // Pending (unapproved) content must only reach staff, who can see it; everyone
 // else is notified once it is approved.
-type audience int
+type audience struct {
+	kind int
+	// post is the content the notification is about. It is required to apply
+	// tag-scoped moderator permissions to staffOnly audiences and is ignored
+	// for the everyone audience.
+	post *entity.Post
+}
 
 const (
-	everyone audience = iota
-	staffOnly
+	everyoneKind int = iota
+	staffOnlyKind
 )
 
-func audienceFor(approved bool) audience {
+// everyone reaches every active subscriber.
+var everyone = audience{kind: everyoneKind}
+
+// staffOnlyFor returns an audience restricted to staff, additionally applying
+// each collaborator's tag scope against the post being notified about.
+func staffOnlyFor(post *entity.Post) audience {
+	return audience{kind: staffOnlyKind, post: post}
+}
+
+func audienceFor(approved bool, post *entity.Post) audience {
 	if approved {
 		return everyone
 	}
-	return staffOnly
+	return staffOnlyFor(post)
 }
 
+// includes reports whether the given user belongs to this audience.
 func (a audience) includes(u *entity.User) bool {
-	switch a {
-	case staffOnly:
-		return u.IsCollaborator()
+	if a.kind != staffOnlyKind {
+		return true
 	}
-	return true
+	if !u.IsCollaborator() {
+		return false
+	}
+	// Administrators and unscoped collaborators moderate the whole tenant;
+	// scoped collaborators only receive staff notifications for posts inside
+	// their current tag scope. The check reads the post's live tags, so a tag
+	// change between enqueue and delivery is honoured.
+	return u.CanModeratePost(a.post)
 }
 
 func getSubscribers(ctx context.Context, post *entity.Post, channel enum.NotificationChannel, event enum.NotificationEvent, aud audience) ([]*entity.User, error) {

@@ -10,6 +10,11 @@ type GetCommentByID struct {
 	PostID int
 
 	Result *entity.Comment
+
+	// ResultPostID is the comment's parent post ID, always populated by the
+	// store so callers that only have the comment ID can resolve its post
+	// (e.g. for tag-scope moderation checks).
+	ResultPostID int
 }
 
 type GetCommentsByPost struct {

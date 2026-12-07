@@ -1,14 +1,51 @@
 package apiv1
 
 import (
+	"errors"
 	"strconv"
 
 	"github.com/getfider/fider/app/models/cmd"
+	"github.com/getfider/fider/app/models/entity"
 	"github.com/getfider/fider/app/models/query"
 	"github.com/getfider/fider/app/pkg/bus"
 	"github.com/getfider/fider/app/pkg/web"
 	"github.com/getfider/fider/app/tasks"
 )
+
+// errModerationScopeDenied signals that a tag-scoped collaborator tried to
+// moderate content outside their scope. Handlers translate it to HTTP 403.
+var errModerationScopeDenied = errors.New("moderation denied by tag scope")
+
+// authorizePostModeration loads the post and enforces the caller's tag scope.
+// It returns the post when the collaborator may moderate it, nil otherwise.
+// Administrators and unscoped collaborators always pass.
+func authorizePostModeration(c *web.Context, postID int) (*entity.Post, error) {
+	getPost := &query.GetPostByID{PostID: postID}
+	if err := bus.Dispatch(c, getPost); err != nil {
+		return nil, err
+	}
+	if !c.User().CanModeratePost(getPost.Result) {
+		return nil, errModerationScopeDenied
+	}
+	return getPost.Result, nil
+}
+
+// authorizeCommentModeration resolves the comment's parent post and enforces
+// the caller's tag scope against that post's current tags.
+func authorizeCommentModeration(c *web.Context, commentID int) (*entity.Post, *entity.Comment, error) {
+	getComment := &query.GetCommentByID{CommentID: commentID}
+	if err := bus.Dispatch(c, getComment); err != nil {
+		return nil, nil, err
+	}
+	getPost := &query.GetPostByID{PostID: getComment.ResultPostID}
+	if err := bus.Dispatch(c, getPost); err != nil {
+		return nil, nil, err
+	}
+	if !c.User().CanModeratePost(getPost.Result) {
+		return nil, nil, errModerationScopeDenied
+	}
+	return getPost.Result, getComment.Result, nil
+}
 
 // ApprovePost approves a post
 func ApprovePost() web.HandlerFunc {
@@ -16,6 +53,13 @@ func ApprovePost() web.HandlerFunc {
 		postID, err := strconv.Atoi(c.Param("id"))
 		if err != nil {
 			return c.BadRequest(web.Map{"error": "Invalid post ID"})
+		}
+
+		if _, err := authorizePostModeration(c, postID); err != nil {
+			if err == errModerationScopeDenied {
+				return c.Forbidden()
+			}
+			return c.Failure(err)
 		}
 
 		if err := approvePost(c, postID); err != nil {
@@ -34,6 +78,13 @@ func DeclinePost() web.HandlerFunc {
 			return c.BadRequest(web.Map{"error": "Invalid post ID"})
 		}
 
+		if _, err := authorizePostModeration(c, postID); err != nil {
+			if err == errModerationScopeDenied {
+				return c.Forbidden()
+			}
+			return c.Failure(err)
+		}
+
 		if err := bus.Dispatch(c, &cmd.DeclinePost{PostID: postID}); err != nil {
 			return c.Failure(err)
 		}
@@ -48,6 +99,13 @@ func ApproveComment() web.HandlerFunc {
 		commentID, err := strconv.Atoi(c.Param("id"))
 		if err != nil {
 			return c.BadRequest(web.Map{"error": "Invalid comment ID"})
+		}
+
+		if _, _, err := authorizeCommentModeration(c, commentID); err != nil {
+			if err == errModerationScopeDenied {
+				return c.Forbidden()
+			}
+			return c.Failure(err)
 		}
 
 		if err := approveComment(c, commentID); err != nil {
@@ -66,6 +124,13 @@ func DeclineComment() web.HandlerFunc {
 			return c.BadRequest(web.Map{"error": "Invalid comment ID"})
 		}
 
+		if _, _, err := authorizeCommentModeration(c, commentID); err != nil {
+			if err == errModerationScopeDenied {
+				return c.Forbidden()
+			}
+			return c.Failure(err)
+		}
+
 		if err := bus.Dispatch(c, &cmd.DeclineComment{CommentID: commentID}); err != nil {
 			return c.Failure(err)
 		}
@@ -82,12 +147,15 @@ func DeclinePostAndBlock() web.HandlerFunc {
 			return c.BadRequest(web.Map{"error": "Invalid post ID"})
 		}
 
-		getPost := &query.GetPostByID{PostID: postID}
-		if err := bus.Dispatch(c, getPost); err != nil {
+		post, err := authorizePostModeration(c, postID)
+		if err != nil {
+			if err == errModerationScopeDenied {
+				return c.Forbidden()
+			}
 			return c.Failure(err)
 		}
 
-		err = bus.Dispatch(c, &cmd.BlockUser{UserID: getPost.Result.User.ID})
+		err = bus.Dispatch(c, &cmd.BlockUser{UserID: post.User.ID})
 		if err != nil {
 			return c.Failure(err)
 		}
@@ -109,12 +177,15 @@ func DeclineCommentAndBlock() web.HandlerFunc {
 			return c.BadRequest(web.Map{"error": "Invalid comment ID"})
 		}
 
-		getComment := &query.GetCommentByID{CommentID: commentID}
-		if err := bus.Dispatch(c, getComment); err != nil {
+		_, comment, err := authorizeCommentModeration(c, commentID)
+		if err != nil {
+			if err == errModerationScopeDenied {
+				return c.Forbidden()
+			}
 			return c.Failure(err)
 		}
 
-		err = bus.Dispatch(c, &cmd.BlockUser{UserID: getComment.Result.User.ID})
+		err = bus.Dispatch(c, &cmd.BlockUser{UserID: comment.User.ID})
 		if err != nil {
 			return c.Failure(err)
 		}
@@ -136,8 +207,11 @@ func ApprovePostAndVerify() web.HandlerFunc {
 			return c.BadRequest(web.Map{"error": "Invalid post ID"})
 		}
 
-		getPost := &query.GetPostByID{PostID: postID}
-		if err := bus.Dispatch(c, getPost); err != nil {
+		post, err := authorizePostModeration(c, postID)
+		if err != nil {
+			if err == errModerationScopeDenied {
+				return c.Forbidden()
+			}
 			return c.Failure(err)
 		}
 
@@ -145,7 +219,7 @@ func ApprovePostAndVerify() web.HandlerFunc {
 			return c.Failure(err)
 		}
 
-		if err := bus.Dispatch(c, &cmd.TrustUser{UserID: getPost.Result.User.ID}); err != nil {
+		if err := bus.Dispatch(c, &cmd.TrustUser{UserID: post.User.ID}); err != nil {
 			return c.Failure(err)
 		}
 
@@ -161,8 +235,11 @@ func ApproveCommentAndVerify() web.HandlerFunc {
 			return c.BadRequest(web.Map{"error": "Invalid comment ID"})
 		}
 
-		getComment := &query.GetCommentByID{CommentID: commentID}
-		if err := bus.Dispatch(c, getComment); err != nil {
+		_, comment, err := authorizeCommentModeration(c, commentID)
+		if err != nil {
+			if err == errModerationScopeDenied {
+				return c.Forbidden()
+			}
 			return c.Failure(err)
 		}
 
@@ -170,7 +247,7 @@ func ApproveCommentAndVerify() web.HandlerFunc {
 			return c.Failure(err)
 		}
 
-		if err := bus.Dispatch(c, &cmd.TrustUser{UserID: getComment.Result.User.ID}); err != nil {
+		if err := bus.Dispatch(c, &cmd.TrustUser{UserID: comment.User.ID}); err != nil {
 			return c.Failure(err)
 		}
 

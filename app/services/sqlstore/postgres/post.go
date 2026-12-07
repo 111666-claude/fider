@@ -572,8 +572,38 @@ func buildPostQuery(user *entity.User, filter string, moderationFilter string) s
 		approvalFilter = " AND p.is_approved = true"
 	}
 
-	combinedFilter := filter + approvalFilter
+	// A tag-scoped collaborator only sees pending posts inside their scope.
+	// Approved posts stay visible so the board keeps working normally.
+	approvalFilter += scopedPendingPostCondition(user)
+
+	// Parenthesise the whole predicate: the scope condition contains top-level
+	// ORs, and the outer query joins it with AND, which would otherwise bind
+	// the OR incorrectly due to operator precedence.
+	combinedFilter := fmt.Sprintf("(%s)", filter+approvalFilter)
 	return fmt.Sprintf(sqlSelectPostsWhere, tagCondition, hasVotedSubQuery, combinedFilter)
+}
+
+// scopedPendingPostCondition restricts unapproved (pending) posts to the
+// collaborator's tag scope. It returns "" for administrators, visitors and
+// unscoped collaborators, preserving their historical access. The post's own
+// author always keeps seeing their pending post.
+func scopedPendingPostCondition(user *entity.User) string {
+	if user == nil || !user.HasModerationScope() {
+		return ""
+	}
+	return fmt.Sprintf(`
+		AND (
+			p.is_approved = true
+			OR p.user_id = %d
+			OR EXISTS (
+				SELECT 1 FROM post_tags spt
+				INNER JOIN moderator_tag_scopes smts
+					ON smts.tag_id = spt.tag_id AND smts.tenant_id = spt.tenant_id
+				WHERE spt.post_id = p.id
+					AND spt.tenant_id = p.tenant_id
+					AND smts.user_id = %d
+			)
+		)`, user.ID, user.ID)
 }
 
 // buildSinglePostQuery is used for fetching individual posts (by ID, slug, or number)
@@ -601,6 +631,10 @@ func buildSinglePostQuery(user *entity.User, filter string) string {
 		approvalFilter = " AND p.is_approved = true"
 	}
 
-	combinedFilter := filter + approvalFilter
+	// Scoped collaborators cannot open a pending post that is outside their scope.
+	approvalFilter += scopedPendingPostCondition(user)
+
+	// Parenthesise: the scope condition contains top-level ORs (see buildPostQuery).
+	combinedFilter := fmt.Sprintf("(%s)", filter+approvalFilter)
 	return fmt.Sprintf(sqlSelectPostsWhere, tagCondition, hasVotedSubQuery, combinedFilter)
 }

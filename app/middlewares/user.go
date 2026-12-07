@@ -137,6 +137,24 @@ func User() web.MiddlewareFunc {
 					return c.Unauthorized()
 				}
 
+				// Load the collaborator's tag-scoped moderation permissions on every
+				// request. Reading it here (rather than trusting the JWT) means scope
+				// edits and tag deletions take effect immediately, including for
+				// sessions that were already open. Administrators, visitors and
+				// unscoped collaborators keep nil scope, i.e. tenant-wide access.
+				if user.Role == enum.RoleCollaborator {
+					scopeQuery := &query.GetModerationScope{UserID: user.ID}
+					if err := bus.Dispatch(c, scopeQuery); err != nil {
+						return err
+					}
+					user.ModerationTagIDs = make([]int, 0, len(scopeQuery.Result))
+					user.ModerationTagSlugs = make([]string, 0, len(scopeQuery.Result))
+					for _, tag := range scopeQuery.Result {
+						user.ModerationTagIDs = append(user.ModerationTagIDs, tag.ID)
+						user.ModerationTagSlugs = append(user.ModerationTagSlugs, tag.Slug)
+					}
+				}
+
 				// Only now that the user is confirmed to belong to the current tenant do we
 				// promote a signup-transfer cookie into a durable host-only auth cookie.
 				// This is deliberately skipped on any other tenant, so the domain-wide

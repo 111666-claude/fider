@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/getfider/fider/app"
@@ -166,10 +167,15 @@ func getModerationItems(ctx context.Context, q *query.GetModerationItems) error 
 	return using(ctx, func(trx *dbx.Trx, tenant *entity.Tenant, user *entity.User) error {
 		q.Result = make([]*query.ModerationItem, 0)
 
+		// Tag-scoped collaborators only see pending posts that currently carry
+		// one of their scope tags. Administrators and unscoped collaborators
+		// (ModerationTagIDs == nil) keep the tenant-wide queue.
+		scopeJoin, scopeWhere := moderationScopeSQL(user)
+
 		var posts []*dbModerationPost
 
-		err := trx.Select(&posts, `
-			SELECT p.id, p.number, p.title, p.slug, p.description, p.created_at,
+		err := trx.Select(&posts, fmt.Sprintf(`
+			SELECT DISTINCT p.id, p.number, p.title, p.slug, p.description, p.created_at,
 				u.id AS user_id,
 				u.name AS user_name,
 				u.email AS user_email,
@@ -179,8 +185,10 @@ func getModerationItems(ctx context.Context, q *query.GetModerationItems) error 
 				u.avatar_bkey AS user_avatar_bkey
 			FROM posts p
 			INNER JOIN users u ON u.id = p.user_id AND u.tenant_id = p.tenant_id
+			%s
 			WHERE p.tenant_id = $1 AND p.is_approved = false and p.status <> $2
-			ORDER BY p.created_at DESC`, tenant.ID, enum.PostDeleted)
+			%s
+			ORDER BY p.created_at DESC`, scopeJoin, scopeWhere), tenant.ID, enum.PostDeleted)
 		if err != nil {
 			return errors.Wrap(err, "failed to get unmoderated posts")
 		}
@@ -204,8 +212,8 @@ func getModerationItems(ctx context.Context, q *query.GetModerationItems) error 
 
 		var comments []*dbModerationComment
 
-		err = trx.Select(&comments, `
-			SELECT c.id, c.post_id, p.number as post_number, p.slug as post_slug, c.content, c.created_at,
+		err = trx.Select(&comments, fmt.Sprintf(`
+			SELECT DISTINCT c.id, c.post_id, p.number as post_number, p.slug as post_slug, c.content, c.created_at,
 					u.id AS user_id,
 					u.name AS user_name,
 					u.email AS user_email,
@@ -217,9 +225,11 @@ func getModerationItems(ctx context.Context, q *query.GetModerationItems) error 
 			FROM comments c
 			INNER JOIN users u ON u.id = c.user_id AND u.tenant_id = c.tenant_id
 			INNER JOIN posts p ON p.id = c.post_id AND p.tenant_id = c.tenant_id
+			%s
 			WHERE c.tenant_id = $1 AND c.is_approved = false and p.status <> $2
 			AND c.deleted_at IS NULL
-			ORDER BY c.created_at DESC`, tenant.ID, enum.PostDeleted)
+			%s
+			ORDER BY c.created_at DESC`, scopeJoin, scopeWhere), tenant.ID, enum.PostDeleted)
 		if err != nil {
 			return errors.Wrap(err, "failed to get unmoderated comments")
 		}
@@ -246,15 +256,37 @@ func getModerationItems(ctx context.Context, q *query.GetModerationItems) error 
 	})
 }
 
+// moderationScopeSQL builds a JOIN/WHERE pair that restricts a posts or
+// comments query to the current collaborator's tag scope. Both moderation
+// queries alias the posts table as "p", which the generated JOIN relies on.
+// Returns empty strings for administrators and unscoped collaborators.
+func moderationScopeSQL(user *entity.User) (join, where string) {
+	if user == nil || !user.HasModerationScope() {
+		return "", ""
+	}
+	join = `INNER JOIN post_tags mts_pt ON mts_pt.post_id = p.id AND mts_pt.tenant_id = p.tenant_id
+			INNER JOIN moderator_tag_scopes mts ON mts.tag_id = mts_pt.tag_id
+				AND mts.tenant_id = mts_pt.tenant_id AND mts.user_id = ` + strconv.Itoa(user.ID)
+	where = ``
+	return join, where
+}
+
 func getModerationCount(ctx context.Context, q *query.GetModerationCount) error {
 	return using(ctx, func(trx *dbx.Trx, tenant *entity.Tenant, user *entity.User) error {
 		var count int
 
-		err := trx.Get(&count, `
+		scopeJoin, scopeWhere := moderationScopeSQL(user)
+
+		err := trx.Get(&count, fmt.Sprintf(`
 			SELECT
-				(SELECT COUNT(*) FROM posts WHERE tenant_id = $1 AND is_approved = false and status <> $2) +
-				(SELECT COUNT(*) FROM comments c JOIN posts p on c.post_id = p.id WHERE p.tenant_id = $1 AND c.is_approved = false AND p.status <> $2 AND c.deleted_at IS NULL)
-		`, tenant.ID, enum.PostDeleted)
+				(SELECT COUNT(DISTINCT p.id) FROM posts p
+					%s
+					WHERE p.tenant_id = $1 AND p.is_approved = false and p.status <> $2 %s) +
+				(SELECT COUNT(DISTINCT c.id) FROM comments c
+					JOIN posts p on c.post_id = p.id
+					%s
+					WHERE p.tenant_id = $1 AND c.is_approved = false AND p.status <> $2 AND c.deleted_at IS NULL %s)
+		`, scopeJoin, scopeWhere, scopeJoin, scopeWhere), tenant.ID, enum.PostDeleted)
 
 		if err != nil {
 			return errors.Wrap(err, "failed to get moderation count")

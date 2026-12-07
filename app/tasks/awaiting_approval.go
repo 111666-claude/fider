@@ -25,7 +25,7 @@ type awaitingApproval struct {
 func notifyAwaitingApproval(name string, describeContent func() awaitingApproval) worker.Task {
 	return describe(name, func(c *worker.Context) error {
 		a := describeContent()
-		rules := recipientRules{authorID: a.author.ID, general: &enum.NotificationEventAwaitingApproval, aud: staffOnly}
+		rules := recipientRules{authorID: a.author.ID, general: &enum.NotificationEventAwaitingApproval, aud: staffOnlyFor(a.post)}
 
 		onWeb, err := pickRecipients(c, a.post, enum.NotificationChannelWeb, rules)
 		if err != nil {

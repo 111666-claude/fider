@@ -53,6 +53,11 @@ func (s Service) Init() {
 	bus.AddHandler(assignTag)
 	bus.AddHandler(unassignTag)
 
+	bus.AddHandler(getModerationScope)
+	bus.AddHandler(getModerationScopes)
+	bus.AddHandler(getScopedModeratorIDs)
+	bus.AddHandler(setModerationScope)
+
 	bus.AddHandler(addVote)
 	bus.AddHandler(removeVote)
 	bus.AddHandler(listPostVotes)
