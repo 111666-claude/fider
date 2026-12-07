@@ -5,6 +5,21 @@ import "errors"
 // ErrNotFound represents an object not found error
 var ErrNotFound = errors.New("object not found")
 
+// Merge-related rejection sentinels. The merge store returns them (possibly
+// wrapped) so handlers can translate them into client-facing 4xx responses.
+var (
+	// ErrMergeSelf is returned when a post is merged into itself.
+	ErrMergeSelf = errors.New("a post cannot be merged into itself")
+	// ErrPostAlreadyMerged is returned when the source post already has a merge record.
+	ErrPostAlreadyMerged = errors.New("this post has already been merged into another post")
+	// ErrMergeCycle is returned when the merge would create a cycle in the
+	// post -> main-post chain (e.g. merging the main post back into its duplicate).
+	ErrMergeCycle = errors.New("merging these posts would create a circular merge")
+	// ErrPostNotMergeable is returned when either post is deleted or otherwise
+	// cannot participate in a merge.
+	ErrPostNotMergeable = errors.New("this post cannot be merged")
+)
+
 // InvitePlaceholder represents the placeholder used by members to invite other users
 var InvitePlaceholder = "%invite%"
 

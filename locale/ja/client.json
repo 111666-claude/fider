@@ -9,6 +9,7 @@
   "action.delete.block": "削除＆ブロック",
   "action.edit": "編集",
   "action.markallasread": "すべて既読にする",
+  "action.mergeintomain": "",
   "action.more": "その他の操作",
   "action.ok": "わかりました",
   "action.postcomment": "役職",
@@ -202,11 +203,16 @@
   "showpost.comment.copylink.error": "コメントリンクのコピーに失敗しました。ページURLをコピーしてください。",
   "showpost.comment.copylink.success": "コメントリンクがクリップボードにコピーされました。",
   "showpost.comment.deleted": "",
+  "showpost.comment.origin": "",
   "showpost.comment.unknownhighlighted": "無効なコメントID #{id}",
   "showpost.commentinput.placeholder": "コメントを書く",
   "showpost.commentinput.replyplaceholder": "",
   "showpost.copylink.success": "リンクをクリップボードにコピーしました",
   "showpost.loading": "読み込み中…",
+  "showpost.merge.description": "",
+  "showpost.merge.selected": "",
+  "showpost.merge.submit": "",
+  "showpost.merge.success": "",
   "showpost.message.nodescription": "詳細がありません。",
   "showpost.moderation.admin.description": "このアイデアは公開前にあなたの承認が必要です",
   "showpost.moderation.admin.title": "節度",
@@ -251,5 +257,6 @@
   "signin.message.socialbutton.intro": "ログイン",
   "signin.name.placeholder": "あなたの名前",
   "validation.custom.maxattachments": "最大 {number} 個の添付ファイルが許可されます。",
-  "validation.custom.maximagesize": "画像サイズは{kilobytes}KB未満である必要があります。"
+  "validation.custom.maximagesize": "画像サイズは{kilobytes}KB未満である必要があります。",
+  "validation.custom.selfmerge": ""
 }

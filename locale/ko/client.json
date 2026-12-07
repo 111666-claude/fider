@@ -9,6 +9,7 @@
   "action.delete.block": "삭제 및 차단",
   "action.edit": "편집",
   "action.markallasread": "모두 읽은 상태로 표시",
+  "action.mergeintomain": "",
   "action.more": "추가 작업",
   "action.ok": "확인",
   "action.postcomment": "댓글 작성",
@@ -202,11 +203,16 @@
   "showpost.comment.copylink.error": "댓글 링크를 복사하는 데 실패했습니다. 페이지 URL을 복사해 주세요.",
   "showpost.comment.copylink.success": "댓글 링크가 클립보드에 복사되었습니다.",
   "showpost.comment.deleted": "",
+  "showpost.comment.origin": "",
   "showpost.comment.unknownhighlighted": "잘못된 댓글 ID #{id}",
   "showpost.commentinput.placeholder": "댓글을 남겨주세요",
   "showpost.commentinput.replyplaceholder": "",
   "showpost.copylink.success": "링크가 클립보드에 복사되었습니다.",
   "showpost.loading": "로딩 중...",
+  "showpost.merge.description": "",
+  "showpost.merge.selected": "",
+  "showpost.merge.submit": "",
+  "showpost.merge.success": "",
   "showpost.message.nodescription": "설명이 제공되지 않았습니다.",
   "showpost.moderation.admin.description": "이 아이디어는 게시하기 전에 귀하의 승인이 필요합니다.",
   "showpost.moderation.admin.title": "검토",
@@ -251,5 +257,6 @@
   "signin.message.socialbutton.intro": "로그인하세요",
   "signin.name.placeholder": "당신의 이름",
   "validation.custom.maxattachments": "최대 {number}개의 첨부 파일이 허용됩니다.",
-  "validation.custom.maximagesize": "이미지 크기는 {kilobytes}KB보다 작아야 합니다."
+  "validation.custom.maximagesize": "이미지 크기는 {kilobytes}KB보다 작아야 합니다.",
+  "validation.custom.selfmerge": ""
 }

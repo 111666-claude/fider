@@ -7,7 +7,7 @@ import (
 	"github.com/getfider/fider/app/models/enum"
 )
 
-//Post represents an post on a tenant board
+// Post represents an post on a tenant board
 type Post struct {
 	ID            int             `json:"id"`
 	Number        int             `json:"number"`
@@ -23,6 +23,9 @@ type Post struct {
 	Response      *PostResponse   `json:"response,omitempty"`
 	Tags          []string        `json:"tags"`
 	IsApproved    bool            `json:"isApproved"`
+	// MergedInto is the main post this post was merged into. When set, old
+	// links to this post redirect to MergedInto. Nil for posts not merged away.
+	MergedInto *OriginalPost `json:"mergedInto,omitempty"`
 }
 
 // CanBeVoted returns true if this post can have its vote changed
@@ -34,7 +37,7 @@ func (i *Post) Url(baseURL string) string {
 	return fmt.Sprintf("%s/posts/%d/%s", baseURL, i.Number, i.Slug)
 }
 
-//PostResponse is a staff response to a given post
+// PostResponse is a staff response to a given post
 type PostResponse struct {
 	Text        string        `json:"text"`
 	RespondedAt time.Time     `json:"respondedAt"`
@@ -42,7 +45,7 @@ type PostResponse struct {
 	Original    *OriginalPost `json:"original"`
 }
 
-//OriginalPost holds details of the original post of a duplicate
+// OriginalPost holds details of the original post of a duplicate
 type OriginalPost struct {
 	Number int             `json:"number"`
 	Title  string          `json:"title"`

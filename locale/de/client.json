@@ -9,6 +9,7 @@
   "action.delete.block": "Löschen & Blockieren",
   "action.edit": "Bearbeiten",
   "action.markallasread": "Alle als gelesen markieren",
+  "action.mergeintomain": "",
   "action.more": "Weitere Aktionen",
   "action.ok": "OK",
   "action.postcomment": "Senden",
@@ -202,11 +203,16 @@
   "showpost.comment.copylink.error": "Kommentar-Link konnte nicht kopiert werden, bitte URL der Webseite kopieren",
   "showpost.comment.copylink.success": "Kommentar-Link in die Zwischenablage kopiert",
   "showpost.comment.deleted": "",
+  "showpost.comment.origin": "",
   "showpost.comment.unknownhighlighted": "Ungültige Kommentar ID #{id}",
   "showpost.commentinput.placeholder": "Kommentar hinzufügen",
   "showpost.commentinput.replyplaceholder": "",
   "showpost.copylink.success": "Link in die Zwischenablage kopiert",
   "showpost.loading": "Lädt...",
+  "showpost.merge.description": "",
+  "showpost.merge.selected": "",
+  "showpost.merge.submit": "",
+  "showpost.merge.success": "",
   "showpost.message.nodescription": "Keine Beschreibung angegeben.",
   "showpost.moderation.admin.description": "Diese Idee benötigt deine Genehmigung, bevor sie veröffentlicht wird",
   "showpost.moderation.admin.title": "Moderation",
@@ -251,5 +257,6 @@
   "signin.message.socialbutton.intro": "Einloggen mit",
   "signin.name.placeholder": "Dein Name",
   "validation.custom.maxattachments": "Es sind maximal {number} Anhänge zulässig.",
-  "validation.custom.maximagesize": "Die Bildgröße muss kleiner als {kilobytes}KB sein."
+  "validation.custom.maximagesize": "Die Bildgröße muss kleiner als {kilobytes}KB sein.",
+  "validation.custom.selfmerge": ""
 }

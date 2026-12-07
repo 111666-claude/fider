@@ -122,6 +122,23 @@ export const respond = async (postNumber: number, input: SetResponseInput): Prom
     .then(http.event("post", "respond"))
 }
 
+export interface MergePostsResponse {
+  sourceNumber: number
+  targetNumber: number
+  targetSlug: string
+  redirect: string
+  commentsMoved: number
+  votesRemoved: number
+  votesAdded: number
+}
+
+// mergePosts merges the post at postNumber (the old/duplicate post) into the
+// main post identified by targetNumber. Moderators/collaborators only; the
+// server deduplicates votes per user and moves comments with their origin.
+export const mergePosts = async (postNumber: number, targetNumber: number): Promise<Result<MergePostsResponse>> => {
+  return http.post<MergePostsResponse>(`/api/v1/posts/${postNumber}/merge`, { targetNumber }).then(http.event("post", "merge"))
+}
+
 interface CreatePostResponse {
   id: number
   number: number

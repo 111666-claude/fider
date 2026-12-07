@@ -9,6 +9,7 @@
   "action.delete.block": "Sil ve Engelle",
   "action.edit": "Düzenle",
   "action.markallasread": "Tümünü Okundu olarak işaretle",
+  "action.mergeintomain": "",
   "action.more": "Daha fazla işlem",
   "action.ok": "Tamam",
   "action.postcomment": "Postalamak",
@@ -202,11 +203,16 @@
   "showpost.comment.copylink.error": "Yorum bağlantısı kopyalanamadı, lütfen sayfa URL'sini kopyalayın",
   "showpost.comment.copylink.success": "Yorum bağlantısı panoya kopyalandı",
   "showpost.comment.deleted": "",
+  "showpost.comment.origin": "",
   "showpost.comment.unknownhighlighted": "Geçersiz yorum kimliği #{id}",
   "showpost.commentinput.placeholder": "Yorum yazın",
   "showpost.commentinput.replyplaceholder": "",
   "showpost.copylink.success": "Bağlantı panoya kopyalandı",
   "showpost.loading": "Yükleniyor...",
+  "showpost.merge.description": "",
+  "showpost.merge.selected": "",
+  "showpost.merge.submit": "",
+  "showpost.merge.success": "",
   "showpost.message.nodescription": "Herhangi bir açıklama belirtilmedi.",
   "showpost.moderation.admin.description": "Bu fikir yayınlanmadan önce sizin onayınıza ihtiyaç duyuyor.",
   "showpost.moderation.admin.title": "Ölçülülük",
@@ -251,5 +257,6 @@
   "signin.message.socialbutton.intro": "İle giriş yapın",
   "signin.name.placeholder": "Adınız",
   "validation.custom.maxattachments": "En fazla {number} ek dosyaya izin verilir.",
-  "validation.custom.maximagesize": "Resim boyutu {kilobytes}KB'den küçük olmalıdır."
+  "validation.custom.maximagesize": "Resim boyutu {kilobytes}KB'den küçük olmalıdır.",
+  "validation.custom.selfmerge": ""
 }

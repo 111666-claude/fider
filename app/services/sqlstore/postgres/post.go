@@ -95,6 +95,10 @@ var (
 																d.title AS original_title,
 																d.slug AS original_slug,
 																d.status AS original_status,
+																mp.number AS merged_number,
+																mp.title AS merged_title,
+																mp.slug AS merged_slug,
+																mp.status AS merged_status,
 																COALESCE(agg_t.tags, ARRAY[]::text[]) AS tags,
 																COALESCE(%s, false) AS has_voted,
 																p.is_approved
@@ -108,6 +112,12 @@ var (
 													LEFT JOIN posts d
 													ON d.id = p.original_id
 													AND d.tenant_id = $1
+													LEFT JOIN post_merges pm
+														ON pm.tenant_id = p.tenant_id
+														AND pm.source_post_id = p.id
+													LEFT JOIN posts mp
+														ON mp.id = pm.target_post_id
+														AND mp.tenant_id = p.tenant_id
 													LEFT JOIN agg_comments agg_c
 													ON agg_c.post_id = p.id
 													LEFT JOIN agg_votes agg_s

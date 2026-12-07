@@ -263,6 +263,7 @@ func routes(r *web.Engine) *web.Engine {
 
 		membersApi.Use(middlewares.IsAuthorized(enum.RoleCollaborator, enum.RoleAdministrator))
 		membersApi.Put("/api/v1/posts/:number/status", apiv1.SetResponse())
+		membersApi.Post("/api/v1/posts/:number/merge", apiv1.MergePosts())
 	}
 
 	// Operations used to manage a site

@@ -5,6 +5,7 @@ import { HStack } from "@fider/components/layout"
 import { formatDate, Failure, actions, notify, copyToClipboard, classSet, clearUrlHash } from "@fider/services"
 import { useFider } from "@fider/hooks"
 import IconDotsHorizontal from "@fider/assets/images/heroicons-dots-horizontal.svg"
+import IconDuplicate from "@fider/assets/images/heroicons-duplicate.svg"
 import { t } from "@lingui/core/macro"
 import { Trans } from "@lingui/react/macro"
 import CommentEditor from "@fider/components/common/form/CommentEditor"
@@ -199,6 +200,16 @@ export const ShowComment = (props: ShowCommentProps) => {
                 <div className="text-xs">
                   <Moment locale={fider.currentLocale} date={comment.createdAt} /> {editedMetadata}
                 </div>
+                {comment.originPost && (
+                  <a
+                    className="c-comment__origin inline-flex items-center gap-1 text-xs text-gray-500 hover:text-primary-base"
+                    href={`/posts/${comment.originPost.number}/${comment.originPost.slug}`}
+                    title={`${comment.originPost.title}`}
+                  >
+                    <Icon sprite={IconDuplicate} width="12" height="12" />
+                    <Trans id="showpost.comment.origin">Originally from</Trans> #{comment.originPost.number}
+                  </a>
+                )}
               </HStack>
               {!isEditing && (
                 <Dropdown position="left" renderHandle={<Icon sprite={IconDotsHorizontal} width="16" height="16" />}>

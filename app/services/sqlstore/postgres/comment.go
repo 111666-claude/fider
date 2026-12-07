@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/getfider/fider/app"
 	"github.com/getfider/fider/app/models/cmd"
 	"github.com/getfider/fider/app/models/entity"
 	"github.com/getfider/fider/app/models/query"
@@ -16,17 +17,42 @@ import (
 func addNewComment(ctx context.Context, c *cmd.AddNewComment) error {
 	return using(ctx, func(trx *dbx.Trx, tenant *entity.Tenant, user *entity.User) error {
 		isApproved := !tenant.IsModerationEnabled || !user.RequiresModeration()
+
+		// Comments posted to a post that has since been merged away (for example
+		// through an old link or a request racing the merge) are routed to the main
+		// post and keep the old post as their origin. The FOR SHARE lock serializes
+		// with the merge's FOR UPDATE lock so the ledger is visible when we read it.
+		effectivePost := c.Post
+		originPostID := 0
+		if targetID, originID, merged, err := resolveMergedCommentPost(trx, tenant.ID, c.Post.ID); err != nil {
+			return err
+		} else if merged {
+			originPostID = originID
+			target := &query.GetPostByID{PostID: targetID}
+			if err := getPostByID(ctx, target); err != nil {
+				return err
+			}
+			effectivePost = target.Result
+			// Expose the resolved post to the caller (attachments, notifications).
+			c.Post = effectivePost
+		}
+
+		var originArg any
+		if originPostID != 0 {
+			originArg = originPostID
+		}
+
 		var id int
 		if err := trx.Get(&id, `
-			INSERT INTO comments (tenant_id, post_id, parent_id, content, user_id, created_at, is_approved) 
-			VALUES ($1, $2, $3, $4, $5, $6, $7) 
+			INSERT INTO comments (tenant_id, post_id, parent_id, content, user_id, created_at, is_approved, origin_post_id)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 			RETURNING id
-		`, tenant.ID, c.Post.ID, c.ParentID, c.Content, user.ID, time.Now(), isApproved); err != nil {
+		`, tenant.ID, effectivePost.ID, c.ParentID, c.Content, user.ID, time.Now(), isApproved, originArg); err != nil {
 			return errors.Wrap(err, "failed add new comment")
 		}
 
 		// Commenting follows the post, unless the user has unfollowed it before
-		if err := internalAddSubscriber(trx, c.Post, tenant, user, false); err != nil {
+		if err := internalAddSubscriber(trx, effectivePost, tenant, user, false); err != nil {
 			return err
 		}
 
@@ -38,6 +64,31 @@ func addNewComment(ctx context.Context, c *cmd.AddNewComment) error {
 
 		return nil
 	})
+}
+
+// resolveMergedCommentPost returns the effective post a new comment should be
+// attached to. When the given post is a merged-away source it returns the merge
+// target and the source id (for origin tracking); otherwise it returns the post
+// itself with merged=false.
+func resolveMergedCommentPost(trx *dbx.Trx, tenantID, postID int) (targetID int, originID int, merged bool, err error) {
+	var locked int
+	if err = trx.Scalar(&locked, `
+		SELECT 1 FROM posts WHERE tenant_id = $1 AND id = $2 FOR SHARE
+	`, tenantID, postID); err != nil {
+		return 0, 0, false, errors.Wrap(err, "failed to lock post for comment")
+	}
+
+	var mergeTarget dbx.NullInt
+	if err = trx.Scalar(&mergeTarget, `
+		SELECT target_post_id FROM post_merges WHERE tenant_id = $1 AND source_post_id = $2
+	`, tenantID, postID); err != nil {
+		if errors.Cause(err) == app.ErrNotFound {
+			return postID, 0, false, nil
+		}
+		return 0, 0, false, errors.Wrap(err, "failed to resolve merged post")
+	}
+
+	return int(mergeTarget.Int64), postID, true, nil
 }
 
 func toggleCommentReaction(ctx context.Context, c *cmd.ToggleCommentReaction) error {
@@ -106,6 +157,11 @@ func getCommentByID(ctx context.Context, q *query.GetCommentByID) error {
 							c.created_at, 
 							c.edited_at, 
 							c.is_approved,
+							c.origin_post_id,
+							op.number AS origin_number,
+							op.title AS origin_title,
+							op.slug AS origin_slug,
+							op.status AS origin_status,
 							u.id AS user_id, 
 							u.name AS user_name,
 							u.email AS user_email,
@@ -127,6 +183,9 @@ func getCommentByID(ctx context.Context, q *query.GetCommentByID) error {
 			LEFT JOIN users e
 			ON e.id = c.edited_by_id
 			AND e.tenant_id = c.tenant_id
+			LEFT JOIN posts op
+				ON op.id = c.origin_post_id
+				AND op.tenant_id = c.tenant_id
 			WHERE c.id = $1
 			AND c.tenant_id = $2
 			AND c.deleted_at IS NULL
@@ -212,6 +271,11 @@ func getCommentsByPost(ctx context.Context, q *query.GetCommentsByPost) error {
 					c.created_at, 
 					c.edited_at, 
 					c.is_approved,
+					c.origin_post_id,
+					op.number AS origin_number,
+					op.title AS origin_title,
+					op.slug AS origin_slug,
+					op.status AS origin_status,
 					u.id AS user_id, 
 					u.name AS user_name,
 					u.email AS user_email,
@@ -238,6 +302,9 @@ func getCommentsByPost(ctx context.Context, q *query.GetCommentsByPost) error {
 			LEFT JOIN users e
 			ON e.id = c.edited_by_id
 			AND e.tenant_id = c.tenant_id
+			LEFT JOIN posts op
+				ON op.id = c.origin_post_id
+				AND op.tenant_id = c.tenant_id
 			LEFT JOIN agg_attachments at
 			ON at.comment_id = c.id
 			LEFT JOIN agg_reactions ar

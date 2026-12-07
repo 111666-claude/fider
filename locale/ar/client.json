@@ -9,6 +9,7 @@
   "action.delete.block": "حذف وحظر",
   "action.edit": "تعديل",
   "action.markallasread": "تمييز الكل كمقروءة",
+  "action.mergeintomain": "",
   "action.more": "المزيد من الإجراءات",
   "action.ok": "حسناً",
   "action.postcomment": "بريد",
@@ -202,11 +203,16 @@
   "showpost.comment.copylink.error": "فشل نسخ رابط التعليق، يرجى نسخ رابط الصفحة",
   "showpost.comment.copylink.success": "تم نسخ رابط التعليق إلى الحافظة",
   "showpost.comment.deleted": "",
+  "showpost.comment.origin": "",
   "showpost.comment.unknownhighlighted": "معرف تعليق غير صالح #{id}",
   "showpost.commentinput.placeholder": "اترك تعليق",
   "showpost.commentinput.replyplaceholder": "",
   "showpost.copylink.success": "تم نسخ الرابط إلى الحافظة",
   "showpost.loading": "تحميل...",
+  "showpost.merge.description": "",
+  "showpost.merge.selected": "",
+  "showpost.merge.submit": "",
+  "showpost.merge.success": "",
   "showpost.message.nodescription": "لا يوجد وصف.",
   "showpost.moderation.admin.description": "هذه الفكرة تحتاج إلى موافقتك قبل نشرها",
   "showpost.moderation.admin.title": "الاعتدال",
@@ -251,5 +257,6 @@
   "signin.message.socialbutton.intro": "تسجيل الدخول بواسطة",
   "signin.name.placeholder": "اسمك",
   "validation.custom.maxattachments": "يُسمح بحد أقصى {number} من المرفقات.",
-  "validation.custom.maximagesize": "يجب أن يكون حجم الصورة أصغر من {kilobytes}KB."
+  "validation.custom.maximagesize": "يجب أن يكون حجم الصورة أصغر من {kilobytes}KB.",
+  "validation.custom.selfmerge": ""
 }

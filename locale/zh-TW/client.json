@@ -9,6 +9,7 @@
   "action.delete.block": "刪除並封鎖",
   "action.edit": "編輯",
   "action.markallasread": "全部標為已讀",
+  "action.mergeintomain": "合併到主帖",
   "action.more": "更多操作",
   "action.ok": "確定",
   "action.postcomment": "發表",
@@ -202,11 +203,16 @@
   "showpost.comment.copylink.error": "無法複製留言連結，請複製頁面網址",
   "showpost.comment.copylink.success": "留言連結已成功複製到剪貼簿",
   "showpost.comment.deleted": "",
+  "showpost.comment.origin": "來自原帖",
   "showpost.comment.unknownhighlighted": "無效的留言 ID #{id}",
   "showpost.commentinput.placeholder": "留下留言",
   "showpost.commentinput.replyplaceholder": "",
   "showpost.copylink.success": "連結已複製到剪貼簿",
   "showpost.loading": "載入中...",
+  "showpost.merge.description": "將 <0>#{0} {1}</0> 合併至主帖。對兩帖都投票的同一使用者只計一次；評論保留作者和時間，並可追溯至原帖；舊連結將重新導向至主帖。",
+  "showpost.merge.selected": "已選擇主帖 #{targetNumber}",
+  "showpost.merge.submit": "合併到主帖",
+  "showpost.merge.success": "帖子合併成功",
   "showpost.message.nodescription": "未提供描述。",
   "showpost.moderation.admin.description": "此想法需要您的核准才能發布",
   "showpost.moderation.admin.title": "審核",
@@ -251,5 +257,6 @@
   "signin.message.socialbutton.intro": "以下列方式繼續",
   "signin.name.placeholder": "您的姓名",
   "validation.custom.maxattachments": "最多允許 {number} 個附件。",
-  "validation.custom.maximagesize": "圖片大小必須小於 {kilobytes}KB。"
+  "validation.custom.maximagesize": "圖片大小必須小於 {kilobytes}KB。",
+  "validation.custom.selfmerge": "帖子不能合併到自身。"
 }

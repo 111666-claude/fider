@@ -9,6 +9,7 @@
   "action.delete.block": "删除和屏蔽",
   "action.edit": "编辑",
   "action.markallasread": "将全部标记为已读",
+  "action.mergeintomain": "合并到主帖",
   "action.more": "更多操作",
   "action.ok": "确定",
   "action.postcomment": "邮政",
@@ -202,11 +203,16 @@
   "showpost.comment.copylink.error": "复制评论链接失败，请复制页面URL",
   "showpost.comment.copylink.success": "评论链接已复制到剪贴板",
   "showpost.comment.deleted": "",
+  "showpost.comment.origin": "来自原帖",
   "showpost.comment.unknownhighlighted": "无效的评论ID #{id}",
   "showpost.commentinput.placeholder": "发表评论",
   "showpost.commentinput.replyplaceholder": "",
   "showpost.copylink.success": "链接已复制到剪贴板",
   "showpost.loading": "加载中...",
+  "showpost.merge.description": "将 <0>#{0} {1}</0> 合并到主帖。对两帖都投票的同一用户只计一次；评论保留作者和时间，并可追溯到原帖；旧链接将重定向到主帖。",
+  "showpost.merge.selected": "已选择主帖 #{targetNumber}",
+  "showpost.merge.submit": "合并到主帖",
+  "showpost.merge.success": "帖子合并成功",
   "showpost.message.nodescription": "未提供描述.",
   "showpost.moderation.admin.description": "这个想法需要您的批准才能发布。",
   "showpost.moderation.admin.title": "适度",
@@ -251,5 +257,6 @@
   "signin.message.socialbutton.intro": "使用以下方式登录",
   "signin.name.placeholder": "你的名字",
   "validation.custom.maxattachments": "最多允许 {number} 个附件。",
-  "validation.custom.maximagesize": "图像大小必须小于{kilobytes}KB。"
+  "validation.custom.maximagesize": "图像大小必须小于{kilobytes}KB。",
+  "validation.custom.selfmerge": "帖子不能合并到自身。"
 }

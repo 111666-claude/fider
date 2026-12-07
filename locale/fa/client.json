@@ -9,6 +9,7 @@
   "action.delete.block": "حذف و مسدود کردن",
   "action.edit": "ویرایش",
   "action.markallasread": "علامت‌گذاری همه به‌عنوان خوانده‌شده",
+  "action.mergeintomain": "",
   "action.more": "اقدامات بیشتر",
   "action.ok": "باشه",
   "action.postcomment": "پست",
@@ -202,11 +203,16 @@
   "showpost.comment.copylink.error": "کپی لینک نظر ناموفق بود، URL صفحه را کپی کنید",
   "showpost.comment.copylink.success": "لینک نظر کپی شد",
   "showpost.comment.deleted": "",
+  "showpost.comment.origin": "",
   "showpost.comment.unknownhighlighted": "شناسهٔ نظر نامعتبر #{id}",
   "showpost.commentinput.placeholder": "یک نظر بگذارید",
   "showpost.commentinput.replyplaceholder": "",
   "showpost.copylink.success": "لینک کپی شد",
   "showpost.loading": "در حال بارگذاری...",
+  "showpost.merge.description": "",
+  "showpost.merge.selected": "",
+  "showpost.merge.submit": "",
+  "showpost.merge.success": "",
   "showpost.message.nodescription": "توضیحی ارائه نشده است.",
   "showpost.moderation.admin.description": "این ایده قبل از انتشار نیاز به تأیید شما دارد",
   "showpost.moderation.admin.title": "اعتدال",
@@ -251,5 +257,6 @@
   "signin.message.socialbutton.intro": "ورود با",
   "signin.name.placeholder": "نام شما",
   "validation.custom.maxattachments": "حداکثر تعداد {number} پیوست مجاز است.",
-  "validation.custom.maximagesize": "حجم تصویر باید کمتر از {kilobytes}KB باشد."
+  "validation.custom.maximagesize": "حجم تصویر باید کمتر از {kilobytes}KB باشد.",
+  "validation.custom.selfmerge": ""
 }

@@ -67,6 +67,7 @@ func (s Service) Init() {
 	bus.AddHandler(getAllPosts)
 	bus.AddHandler(countPostPerStatus)
 	bus.AddHandler(markPostAsDuplicate)
+	bus.AddHandler(mergePosts)
 	bus.AddHandler(setPostResponse)
 	bus.AddHandler(postIsReferenced)
 

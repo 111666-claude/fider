@@ -98,6 +98,14 @@ func PostDetails() web.HandlerFunc {
 			return c.Failure(err)
 		}
 
+		// A post that was merged into a main post keeps its number/link alive
+		// as a permanent redirect to the main post, so old bookmarks and shared
+		// links land on the consolidated discussion and vote count.
+		if getPost.Result.MergedInto != nil {
+			target := getPost.Result.MergedInto
+			return c.PermanentRedirect(fmt.Sprintf("/posts/%d/%s", target.Number, target.Slug))
+		}
+
 		if c.Param("slug") != getPost.Result.Slug {
 			return c.Redirect(fmt.Sprintf("/posts/%d/%s", getPost.Result.Number, getPost.Result.Slug))
 		}

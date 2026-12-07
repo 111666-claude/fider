@@ -9,6 +9,7 @@
   "action.delete.block": "Verwijderen en blokkeren",
   "action.edit": "Bewerken",
   "action.markallasread": "Markeer alles als gelezen",
+  "action.mergeintomain": "",
   "action.more": "Meer acties",
   "action.ok": "OK",
   "action.postcomment": "Na",
@@ -202,11 +203,16 @@
   "showpost.comment.copylink.error": "Het kopiëren van de commentaarlink is mislukt. Kopieer de URL van de pagina.",
   "showpost.comment.copylink.success": "Reactielink gekopieerd naar klembord",
   "showpost.comment.deleted": "",
+  "showpost.comment.origin": "",
   "showpost.comment.unknownhighlighted": "Ongeldige opmerking-ID #{id}",
   "showpost.commentinput.placeholder": "Laat een reactie achter",
   "showpost.commentinput.replyplaceholder": "",
   "showpost.copylink.success": "Link gekopieerd naar klembord",
   "showpost.loading": "Laden...",
+  "showpost.merge.description": "",
+  "showpost.merge.selected": "",
+  "showpost.merge.submit": "",
+  "showpost.merge.success": "",
   "showpost.message.nodescription": "Geen omschrijving opgegeven.",
   "showpost.moderation.admin.description": "Dit idee moet nog door u worden goedgekeurd voordat het gepubliceerd kan worden.",
   "showpost.moderation.admin.title": "Matiging",
@@ -251,5 +257,6 @@
   "signin.message.socialbutton.intro": "Inloggen met",
   "signin.name.placeholder": "Jouw naam",
   "validation.custom.maxattachments": "Er zijn maximaal {number} bijlagen toegestaan.",
-  "validation.custom.maximagesize": "De afbeeldingsgrootte moet kleiner zijn dan {kilobytes}KB."
+  "validation.custom.maximagesize": "De afbeeldingsgrootte moet kleiner zijn dan {kilobytes}KB.",
+  "validation.custom.selfmerge": ""
 }

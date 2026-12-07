@@ -9,6 +9,7 @@
   "action.delete.block": "Odstrániť a zablokovať",
   "action.edit": "Upraviť",
   "action.markallasread": "Označiť všetko ako prečítané",
+  "action.mergeintomain": "",
   "action.more": "Viac akcií",
   "action.ok": "V poriadku",
   "action.postcomment": "Príspevok",
@@ -202,11 +203,16 @@
   "showpost.comment.copylink.error": "Nepodarilo sa skopírovať odkaz na komentár, prosím skopírujte URL adresu stránky",
   "showpost.comment.copylink.success": "Odkaz na komentár skopírovaný do schránky",
   "showpost.comment.deleted": "",
+  "showpost.comment.origin": "",
   "showpost.comment.unknownhighlighted": "Neplatné ID komentára #{id}",
   "showpost.commentinput.placeholder": "Zanechať komentár",
   "showpost.commentinput.replyplaceholder": "",
   "showpost.copylink.success": "Odkaz skopírovaný do schránky",
   "showpost.loading": "Načítava sa...",
+  "showpost.merge.description": "",
+  "showpost.merge.selected": "",
+  "showpost.merge.submit": "",
+  "showpost.merge.success": "",
   "showpost.message.nodescription": "Nie je poskytnutý žiadny popis.",
   "showpost.moderation.admin.description": "Tento nápad potrebuje vaše schválenie pred zverejnením",
   "showpost.moderation.admin.title": "Moderovanie",
@@ -251,5 +257,6 @@
   "signin.message.socialbutton.intro": "Prihlásiť sa pomocou",
   "signin.name.placeholder": "Vaše meno",
   "validation.custom.maxattachments": "Maximálny počet príloh je {number}.",
-  "validation.custom.maximagesize": "Veľkosť obrázka musí byť menšia ako {kilobytes}KB."
+  "validation.custom.maximagesize": "Veľkosť obrázka musí byť menšia ako {kilobytes}KB.",
+  "validation.custom.selfmerge": ""
 }

@@ -32,6 +32,10 @@ type Post struct {
 	OriginalTitle  dbx.NullString `db:"original_title"`
 	OriginalSlug   dbx.NullString `db:"original_slug"`
 	OriginalStatus dbx.NullInt    `db:"original_status"`
+	MergedNumber   dbx.NullInt    `db:"merged_number"`
+	MergedTitle    dbx.NullString `db:"merged_title"`
+	MergedSlug     dbx.NullString `db:"merged_slug"`
+	MergedStatus   dbx.NullInt    `db:"merged_status"`
 	Tags           pq.StringArray `db:"tags"`
 	IsApproved     bool           `db:"is_approved"`
 }
@@ -67,6 +71,15 @@ func (i *Post) ToModel(ctx context.Context) *entity.Post {
 				Slug:   i.OriginalSlug.String,
 				Status: enum.PostStatus(i.OriginalStatus.Int64),
 			}
+		}
+	}
+
+	if i.MergedNumber.Valid {
+		post.MergedInto = &entity.OriginalPost{
+			Number: int(i.MergedNumber.Int64),
+			Title:  i.MergedTitle.String,
+			Slug:   i.MergedSlug.String,
+			Status: enum.PostStatus(i.MergedStatus.Int64),
 		}
 	}
 

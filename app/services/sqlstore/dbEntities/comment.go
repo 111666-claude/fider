@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/getfider/fider/app/models/entity"
+	"github.com/getfider/fider/app/models/enum"
 	"github.com/getfider/fider/app/pkg/dbx"
 )
 
@@ -20,6 +21,11 @@ type Comment struct {
 	EditedBy       *User          `db:"edited_by"`
 	ReactionCounts dbx.NullString `db:"reaction_counts"`
 	IsApproved     bool           `db:"is_approved"`
+	OriginPostID   dbx.NullInt    `db:"origin_post_id"`
+	OriginNumber   dbx.NullInt    `db:"origin_number"`
+	OriginTitle    dbx.NullString `db:"origin_title"`
+	OriginSlug     dbx.NullString `db:"origin_slug"`
+	OriginStatus   dbx.NullInt    `db:"origin_status"`
 }
 
 func (c *Comment) ToModel(ctx context.Context) *entity.Comment {
@@ -42,6 +48,15 @@ func (c *Comment) ToModel(ctx context.Context) *entity.Comment {
 
 	if c.ReactionCounts.Valid {
 		_ = json.Unmarshal([]byte(c.ReactionCounts.String), &comment.ReactionCounts)
+	}
+
+	if c.OriginNumber.Valid {
+		comment.OriginPost = &entity.OriginalPost{
+			Number: int(c.OriginNumber.Int64),
+			Title:  c.OriginTitle.String,
+			Slug:   c.OriginSlug.String,
+			Status: enum.PostStatus(c.OriginStatus.Int64),
+		}
 	}
 	return comment
 }

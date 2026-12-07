@@ -9,6 +9,7 @@
   "action.delete.block": "Delete & Block",
   "action.edit": "Edit",
   "action.markallasread": "Mark All as Read",
+  "action.mergeintomain": "Merge into main post",
   "action.more": "More actions",
   "action.ok": "OK",
   "action.postcomment": "Post",
@@ -202,11 +203,16 @@
   "showpost.comment.copylink.error": "Could not copy comment link, please copy page URL",
   "showpost.comment.copylink.success": "Successfully copied comment link to clipboard",
   "showpost.comment.deleted": "This comment was deleted",
+  "showpost.comment.origin": "Originally from",
   "showpost.comment.unknownhighlighted": "Unknown comment ID #{id}",
   "showpost.commentinput.placeholder": "Leave a comment",
   "showpost.commentinput.replyplaceholder": "Write a reply",
   "showpost.copylink.success": "Link copied to clipboard",
   "showpost.loading": "Loading...",
+  "showpost.merge.description": "Merge <0>#{0} {1}</0> into the main post. Votes from users who voted on both posts are counted only once, and comments keep their original authors and timestamps with a link back to this post. The old link will redirect to the main post.",
+  "showpost.merge.selected": "Selected main post #{targetNumber}",
+  "showpost.merge.submit": "Merge into main post",
+  "showpost.merge.success": "Posts merged successfully",
   "showpost.message.nodescription": "No description provided.",
   "showpost.moderation.admin.description": "This idea needs your approval before being published",
   "showpost.moderation.admin.title": "Moderation",
@@ -251,5 +257,6 @@
   "signin.message.socialbutton.intro": "Continue with",
   "signin.name.placeholder": "Your name",
   "validation.custom.maxattachments": "A maximum of {number} attachments are allowed.",
-  "validation.custom.maximagesize": "The image size must be smaller than {kilobytes}KB."
+  "validation.custom.maximagesize": "The image size must be smaller than {kilobytes}KB.",
+  "validation.custom.selfmerge": "A post cannot be merged into itself."
 }

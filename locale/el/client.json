@@ -9,6 +9,7 @@
   "action.delete.block": "Διαγραφή & Αποκλεισμός",
   "action.edit": "Επεξεργασία",
   "action.markallasread": "Σήμανση όλων ως αναγνωσμένων",
+  "action.mergeintomain": "",
   "action.more": "Περισσότερες ενέργειες",
   "action.ok": "ΟΚ",
   "action.postcomment": "Θέση",
@@ -202,11 +203,16 @@
   "showpost.comment.copylink.error": "Η αντιγραφή του συνδέσμου σχολίου απέτυχε. Παρακαλώ αντιγράψτε τη διεύθυνση URL της σελίδας.",
   "showpost.comment.copylink.success": "Ο σύνδεσμος σχολίου αντιγράφηκε στο πρόχειρο",
   "showpost.comment.deleted": "",
+  "showpost.comment.origin": "",
   "showpost.comment.unknownhighlighted": "Μη έγκυρο αναγνωριστικό σχολίου #{id}",
   "showpost.commentinput.placeholder": "Αφήστε ένα σχόλιο",
   "showpost.commentinput.replyplaceholder": "",
   "showpost.copylink.success": "Ο σύνδεσμος αντιγράφηκε στο πρόχειρο",
   "showpost.loading": "Φόρτωση...",
+  "showpost.merge.description": "",
+  "showpost.merge.selected": "",
+  "showpost.merge.submit": "",
+  "showpost.merge.success": "",
   "showpost.message.nodescription": "Δεν υπάρχει περιγραφή.",
   "showpost.moderation.admin.description": "Αυτή η ιδέα χρειάζεται την έγκρισή σας πριν δημοσιευτεί",
   "showpost.moderation.admin.title": "Μετριοπάθεια",
@@ -251,5 +257,6 @@
   "signin.message.socialbutton.intro": "Συνδεθείτε με",
   "signin.name.placeholder": "Το όνομά σας",
   "validation.custom.maxattachments": "Επιτρέπονται έως {number} συνημμένα.",
-  "validation.custom.maximagesize": "Το μέγεθος της εικόνας πρέπει να είναι μικρότερο από {kilobytes}KB."
+  "validation.custom.maximagesize": "Το μέγεθος της εικόνας πρέπει να είναι μικρότερο από {kilobytes}KB.",
+  "validation.custom.selfmerge": ""
 }

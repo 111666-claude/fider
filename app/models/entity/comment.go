@@ -22,4 +22,7 @@ type Comment struct {
 	EditedBy       *User            `json:"editedBy,omitempty"`
 	ReactionCounts []ReactionCounts `json:"reactionCounts,omitempty"`
 	IsApproved     bool             `json:"isApproved"`
+	// OriginPost is the post this comment was originally written on before a
+	// merge moved it to the current post. Nil for comments native to the post.
+	OriginPost *OriginalPost `json:"originPost,omitempty"`
 }

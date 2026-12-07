@@ -1,5 +1,12 @@
 import { User } from "./identity"
 
+export interface OriginalPost {
+  number: number
+  title: string
+  slug: string
+  status: string
+}
+
 export interface Post {
   id: number
   number: number
@@ -15,6 +22,7 @@ export interface Post {
   commentsCount: number
   tags: string[]
   isApproved: boolean
+  mergedInto?: OriginalPost | null
 }
 
 export class PostStatus {
@@ -50,12 +58,7 @@ export interface PostResponse {
   user: User
   text: string
   respondedAt: Date
-  original?: {
-    number: number
-    title: string
-    slug: string
-    status: string
-  }
+  original?: OriginalPost
 }
 
 export interface ReactionCount {
@@ -75,6 +78,7 @@ export interface Comment {
   editedAt?: string
   editedBy?: User
   isApproved: boolean
+  originPost?: OriginalPost
 }
 
 export interface Tag {

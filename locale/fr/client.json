@@ -9,6 +9,7 @@
   "action.delete.block": "Supprimer et bloquer",
   "action.edit": "Modifier",
   "action.markallasread": "Tout marquer comme lu",
+  "action.mergeintomain": "",
   "action.more": "Plus d'actions",
   "action.ok": "D'ACCORD",
   "action.postcomment": "Poste",
@@ -202,11 +203,16 @@
   "showpost.comment.copylink.error": "Impossible de copier le lien du commentaire, veuillez copier l'URL de la page",
   "showpost.comment.copylink.success": "Lien du commentaire copié dans le presse-papiers",
   "showpost.comment.deleted": "",
+  "showpost.comment.origin": "",
   "showpost.comment.unknownhighlighted": "ID de commentaire #{id} invalide",
   "showpost.commentinput.placeholder": "Rédiger un commentaire",
   "showpost.commentinput.replyplaceholder": "",
   "showpost.copylink.success": "Lien copié dans le presse-papier",
   "showpost.loading": "Chargement...",
+  "showpost.merge.description": "",
+  "showpost.merge.selected": "",
+  "showpost.merge.submit": "",
+  "showpost.merge.success": "",
   "showpost.message.nodescription": "Aucune description fournie.",
   "showpost.moderation.admin.description": "Cette idée nécessite votre approbation avant d'être publiée.",
   "showpost.moderation.admin.title": "Modération",
@@ -251,5 +257,6 @@
   "signin.message.socialbutton.intro": "Se connecter avec",
   "signin.name.placeholder": "Votre nom",
   "validation.custom.maxattachments": "Un maximum de {number} pièces jointes est autorisé.",
-  "validation.custom.maximagesize": "La taille de l'image doit être inférieure à {kilobytes}KB."
+  "validation.custom.maximagesize": "La taille de l'image doit être inférieure à {kilobytes}KB.",
+  "validation.custom.selfmerge": ""
 }

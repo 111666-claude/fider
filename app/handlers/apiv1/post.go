@@ -134,9 +134,9 @@ func CreatePost() web.HandlerFunc {
 
 		metrics.TotalPosts.Inc()
 		return c.Ok(web.Map{
-			"id":     newPost.Result.ID,
-			"number": newPost.Result.Number,
-			"title":  newPost.Result.Title,
+			"id":         newPost.Result.ID,
+			"number":     newPost.Result.Number,
+			"title":      newPost.Result.Title,
 			"slug":       newPost.Result.Slug,
 			"isApproved": newPost.Result.IsApproved,
 		})
@@ -377,15 +377,19 @@ func PostComment() web.HandlerFunc {
 		// For processing, restore the original content
 		addNewComment.Result.Content = action.Content
 
+		// addNewComment.Post is the effective post: when the requested post was
+		// merged away, the store routed the comment to the main post.
+		commentPost := addNewComment.Post
+
 		if err := bus.Dispatch(c, &cmd.SetAttachments{
-			Post:        getPost.Result,
+			Post:        commentPost,
 			Comment:     addNewComment.Result,
 			Attachments: action.Attachments,
 		}); err != nil {
 			return c.Failure(err)
 		}
 
-		c.Enqueue(tasks.NotifyAboutNewComment(addNewComment.Result, getPost.Result))
+		c.Enqueue(tasks.NotifyAboutNewComment(addNewComment.Result, commentPost))
 
 		metrics.TotalComments.Inc()
 		return c.Ok(web.Map{

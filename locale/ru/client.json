@@ -9,6 +9,7 @@
   "action.delete.block": "Удалить и заблокировать",
   "action.edit": "Изменить",
   "action.markallasread": "Отметить всё как прочитанное",
+  "action.mergeintomain": "",
   "action.more": "Дополнительные действия",
   "action.ok": "ХОРОШО",
   "action.postcomment": "Почта",
@@ -202,11 +203,16 @@
   "showpost.comment.copylink.error": "Не удалось скопировать ссылку на комментарий, пожалуйста скопируйте URL страницы",
   "showpost.comment.copylink.success": "Ссылка на комментарий скопирована в буфер",
   "showpost.comment.deleted": "",
+  "showpost.comment.origin": "",
   "showpost.comment.unknownhighlighted": "Некорректный ID комментария #{id}",
   "showpost.commentinput.placeholder": "Оставить комментарий",
   "showpost.commentinput.replyplaceholder": "",
   "showpost.copylink.success": "Ссылка скопирована в буфер обмена",
   "showpost.loading": "Загрузка...",
+  "showpost.merge.description": "",
+  "showpost.merge.selected": "",
+  "showpost.merge.submit": "",
+  "showpost.merge.success": "",
   "showpost.message.nodescription": "Описания нет.",
   "showpost.moderation.admin.description": "Эта идея требует вашего одобрения, прежде чем она будет опубликована.",
   "showpost.moderation.admin.title": "Модерация",
@@ -251,5 +257,6 @@
   "signin.message.socialbutton.intro": "Войти с помощью",
   "signin.name.placeholder": "Ваше имя",
   "validation.custom.maxattachments": "Разрешено максимум {number} вложений.",
-  "validation.custom.maximagesize": "Размер изображения должен быть меньше {kilobytes}КБ."
+  "validation.custom.maximagesize": "Размер изображения должен быть меньше {kilobytes}КБ.",
+  "validation.custom.selfmerge": ""
 }

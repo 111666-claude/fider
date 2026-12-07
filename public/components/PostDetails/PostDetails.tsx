@@ -41,6 +41,7 @@ import { HStack, VStack } from "@fider/components/layout"
 import { Trans } from "@lingui/react/macro"
 import { DeletePostModal } from "@fider/pages/ShowPost/components/DeletePostModal"
 import { ResponseModal } from "@fider/pages/ShowPost/components/ResponseModal"
+import { MergePostModal } from "@fider/pages/ShowPost/components/MergePostModal"
 import { VotesPanel } from "@fider/pages/ShowPost/components/VotesPanel"
 import { TagsPanel } from "@fider/pages/ShowPost/components/TagsPanel"
 import { ActionButton } from "@fider/pages/ShowPost/components/ActionButton"
@@ -101,6 +102,7 @@ export const PostDetails: React.FC<PostDetailsProps> = (props) => {
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [isRSSModalOpen, setIsRSSModalOpen] = useState(false)
   const [showResponseModal, setShowResponseModal] = useState(false)
+  const [showMergeModal, setShowMergeModal] = useState(false)
   const [newTitle, setNewTitle] = useState(post?.title || "")
   const [newDescription, setNewDescription] = useState(post?.description || "")
   const { attachments, handleImageUploaded, getImageSrc } = useAttachments({
@@ -353,6 +355,11 @@ export const PostDetails: React.FC<PostDetailsProps> = (props) => {
     Fider.session.isAuthenticated && Fider.session.user.isCollaborator && (
       <Dropdown.ListItem key="status" icon={IconChat} onClick={onActionSelected("status")}>
         <Trans id="action.respond">Update Status</Trans>
+      </Dropdown.ListItem>
+    ),
+    Fider.session.isAuthenticated && Fider.session.user.isCollaborator && post.status !== PostStatus.Deleted.value && !post.mergedInto && (
+      <Dropdown.ListItem key="merge" icon={IconDuplicate} onClick={() => setShowMergeModal(true)}>
+        <Trans id="action.mergeintomain">Merge into main post</Trans>
       </Dropdown.ListItem>
     ),
     Fider.session.tenant.isFeedEnabled && (
@@ -616,6 +623,9 @@ export const PostDetails: React.FC<PostDetailsProps> = (props) => {
       <DeletePostModal onModalClose={() => setShowDeleteModal(false)} onDeleted={postRemoved} showModal={showDeleteModal} post={post} />
       {Fider.session.isAuthenticated && Fider.session.user.isCollaborator && (
         <ResponseModal onCloseModal={() => setShowResponseModal(false)} showModal={showResponseModal} post={post} onResponded={handleResponded} />
+      )}
+      {Fider.session.isAuthenticated && Fider.session.user.isCollaborator && (
+        <MergePostModal post={post} showModal={showMergeModal} onCloseModal={() => setShowMergeModal(false)} />
       )}
     </div>
   )
