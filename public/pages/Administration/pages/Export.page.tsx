@@ -2,6 +2,7 @@ import React from "react"
 
 import { Button, Icon } from "@fider/components"
 import { AdminBasePage } from "../components/AdminBasePage"
+import { RestoreBackupSection } from "../components/RestoreBackupSection"
 import IconDownload from "@fider/assets/images/heroicons-download.svg"
 
 export default class ExportPage extends AdminBasePage<any, any> {
@@ -33,6 +34,8 @@ export default class ExportPage extends AdminBasePage<any, any> {
             <span>backup.zip</span>
           </Button>
         </div>
+
+        <RestoreBackupSection />
       </>
     )
   }
