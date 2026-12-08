@@ -2,7 +2,7 @@ import "./PostDetails.scss"
 
 import React, { useState, useEffect, useCallback } from "react"
 
-import { Comment, Post, Tag, Vote, CurrentUser, PostStatus } from "@fider/models"
+import { Comment, Note, Post, Tag, Vote, CurrentUser, PostStatus } from "@fider/models"
 import { actions, cache, classSet, clearUrlHash, Failure, Fider, navigator as fiderNavigator, notify, timeAgo } from "@fider/services"
 import IconDuplicate from "@fider/assets/images/heroicons-duplicate.svg"
 import { i18n } from "@lingui/core"
@@ -29,6 +29,7 @@ import {
   Dropdown,
 } from "@fider/components"
 import { CommentInput } from "@fider/pages/ShowPost/components/CommentInput"
+import { NotesPanel } from "@fider/pages/ShowPost/components/NotesPanel"
 import { ShowComment } from "@fider/pages/ShowPost/components/ShowComment"
 import { groupThreads } from "@fider/pages/ShowPost/components/groupThreads"
 import { VoteSection } from "@fider/pages/ShowPost/components/VoteSection"
@@ -57,6 +58,7 @@ interface PostDetailsProps {
   initialPost?: Post
   initialSubscribed?: boolean
   initialComments?: Comment[]
+  initialNotes?: Note[]
   initialTags?: Tag[]
   initialVotes?: Vote[]
   initialAttachments?: string[]
@@ -91,6 +93,7 @@ export const PostDetails: React.FC<PostDetailsProps> = (props) => {
   const [post, setPost] = useState<Post | null>(props.initialPost || null)
   const [subscribed, setSubscribed] = useState(props.initialSubscribed || false)
   const [comments, setComments] = useState<Comment[]>(props.initialComments || [])
+  const [notes, setNotes] = useState<Note[]>(props.initialNotes || [])
   // The thread with an open reply box. `key` remounts the box so a new @mention prefill applies.
   const [replyingTo, setReplyingTo] = useState<{ threadId: number; mention?: string; key: number } | undefined>(undefined)
   const [tags, setTags] = useState<Tag[]>(props.initialTags || [])
@@ -133,6 +136,14 @@ export const PostDetails: React.FC<PostDetailsProps> = (props) => {
 
         setComments(commentsResult || [])
         setTags(tagsResult || [])
+
+        // Internal notes are staff-only; fetch them separately for collaborators
+        if (Fider.session.isAuthenticated && Fider.session.user.isCollaborator) {
+          const notesResult = await actions.getNotes(props.postNumber)
+          if (notesResult.ok) {
+            setNotes(notesResult.data || [])
+          }
+        }
 
         const votesResult = await actions.listVotes(props.postNumber)
         // Limit votes to 24 to match SSR behavior
@@ -235,6 +246,13 @@ export const PostDetails: React.FC<PostDetailsProps> = (props) => {
       setComments(result.data)
     }
     props.onDataChanged?.()
+  }
+
+  const refreshNotes = async () => {
+    const result = await actions.getNotes(props.postNumber)
+    if (result.ok) {
+      setNotes(result.data)
+    }
   }
 
   const postRemoved = () => (props.onPostRemoved ? props.onPostRemoved() : fiderNavigator.goHome())
@@ -528,6 +546,13 @@ export const PostDetails: React.FC<PostDetailsProps> = (props) => {
         <div className="p-show-post__action-col p-show-post__action-col--mobile">
           <VotesPanel post={post} votes={votes} />
         </div>
+
+        {/* Internal notes - staff only, never exposed publicly */}
+        {Fider.session.isAuthenticated && Fider.session.user.isCollaborator && (
+          <div className="mt-7">
+            <NotesPanel post={post} notes={notes} onChanged={refreshNotes} />
+          </div>
+        )}
 
         {/* Discussion Section */}
         <div className="p-show-post__discussion-section">

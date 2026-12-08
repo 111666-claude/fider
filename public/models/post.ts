@@ -77,6 +77,15 @@ export interface Comment {
   isApproved: boolean
 }
 
+export interface Note {
+  id: number
+  content: string
+  createdAt: string
+  user: User
+  editedAt?: string
+  editedBy?: User
+}
+
 export interface Tag {
   id: number
   slug: string

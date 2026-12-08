@@ -1,5 +1,5 @@
 import { http, Result, querystring } from "@fider/services"
-import { Post, Vote, ImageUpload, UserNames, Comment } from "@fider/models"
+import { Post, Vote, ImageUpload, UserNames, Comment, Note } from "@fider/models"
 
 export const getAllPosts = async (): Promise<Result<Post[]>> => {
   return await http.get<Post[]>("/api/v1/posts")
@@ -97,6 +97,22 @@ export const updateComment = async (postNumber: number, commentID: number, conte
 
 export const deleteComment = async (postNumber: number, commentID: number): Promise<Result> => {
   return http.delete(`/api/v1/posts/${postNumber}/comments/${commentID}`).then(http.event("comment", "delete"))
+}
+
+export const getNotes = async (postNumber: number): Promise<Result<Note[]>> => {
+  return await http.get<Note[]>(`/api/v1/posts/${postNumber}/notes`)
+}
+
+export const createNote = async (postNumber: number, content: string): Promise<Result<{ id: number }>> => {
+  return http.post<{ id: number }>(`/api/v1/posts/${postNumber}/notes`, { content }).then(http.event("note", "create"))
+}
+
+export const updateNote = async (postNumber: number, noteID: number, content: string): Promise<Result> => {
+  return http.put(`/api/v1/posts/${postNumber}/notes/${noteID}`, { content }).then(http.event("note", "update"))
+}
+
+export const deleteNote = async (postNumber: number, noteID: number): Promise<Result> => {
+  return http.delete(`/api/v1/posts/${postNumber}/notes/${noteID}`).then(http.event("note", "delete"))
 }
 interface ToggleReactionResponse {
   added: boolean

@@ -32,6 +32,9 @@ func seedTenantContent(tenantCtx, userCtx context.Context) {
 	comment := &cmd.AddNewComment{Post: post.Result, Content: "great idea"}
 	Expect(bus.Dispatch(userCtx, comment)).IsNil()
 
+	note := &cmd.AddNote{Post: post.Result, Content: "internal note"}
+	Expect(bus.Dispatch(userCtx, note)).IsNil()
+
 	user, _ := userCtx.Value(app.UserCtxKey).(*entity.User)
 	Expect(bus.Dispatch(userCtx, &cmd.ToggleCommentReaction{
 		Comment: &entity.Comment{ID: comment.Result.ID}, Emoji: "👍", User: user,
@@ -64,7 +67,7 @@ func TestTenantDeletion_DeletesEverythingForTenantOnly(t *testing.T) {
 
 	// Every tenant-scoped table is empty for the deleted tenant.
 	for _, table := range []string{
-		"users", "posts", "comments", "post_votes", "post_tags", "tags",
+		"users", "posts", "comments", "notes", "post_votes", "post_tags", "tags",
 		"post_subscribers", "notifications", "attachments", "user_settings",
 		"user_providers", "email_verifications", "events", "blobs", "webhooks",
 		"oauth_providers", "tenant_providers", "tenants_billing",

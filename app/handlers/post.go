@@ -111,18 +111,29 @@ func PostDetails() web.HandlerFunc {
 			return c.Failure(err)
 		}
 
+		data := web.Map{
+			"comments":    getComments.Result,
+			"subscribed":  isSubscribed.Result,
+			"post":        getPost.Result,
+			"tags":        getAllTags.Result,
+			"votes":       listVotes.Result,
+			"attachments": getAttachments.Result,
+		}
+
+		// Internal notes are staff-only; only fetch them for collaborators and administrators
+		if c.User() != nil && c.User().IsCollaborator() {
+			getNotes := &query.GetNotesByPost{Post: getPost.Result}
+			if err := bus.Dispatch(c, getNotes); err != nil {
+				return c.Failure(err)
+			}
+			data["notes"] = getNotes.Result
+		}
+
 		return c.Page(http.StatusOK, web.Props{
 			Page:        "ShowPost/ShowPost.page",
 			Title:       getPost.Result.Title,
 			Description: markdown.PlainText(getPost.Result.Description),
-			Data: web.Map{
-				"comments":    getComments.Result,
-				"subscribed":  isSubscribed.Result,
-				"post":        getPost.Result,
-				"tags":        getAllTags.Result,
-				"votes":       listVotes.Result,
-				"attachments": getAttachments.Result,
-			},
+			Data:        data,
 		})
 	}
 }

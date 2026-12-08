@@ -82,6 +82,12 @@ func (s Service) Init() {
 	bus.AddHandler(getCommentByID)
 	bus.AddHandler(getCommentsByPost)
 
+	bus.AddHandler(addNote)
+	bus.AddHandler(updateNote)
+	bus.AddHandler(deleteNote)
+	bus.AddHandler(getNoteByID)
+	bus.AddHandler(getNotesByPost)
+
 	bus.AddHandler(countUsers)
 	bus.AddHandler(blockUser)
 	bus.AddHandler(unblockUser)

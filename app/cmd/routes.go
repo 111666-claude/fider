@@ -263,6 +263,12 @@ func routes(r *web.Engine) *web.Engine {
 
 		membersApi.Use(middlewares.IsAuthorized(enum.RoleCollaborator, enum.RoleAdministrator))
 		membersApi.Put("/api/v1/posts/:number/status", apiv1.SetResponse())
+
+		// Internal notes are staff-only; they must never appear on public routes
+		membersApi.Get("/api/v1/posts/:number/notes", apiv1.ListNotes())
+		membersApi.Post("/api/v1/posts/:number/notes", apiv1.PostNote())
+		membersApi.Put("/api/v1/posts/:number/notes/:id", apiv1.UpdateNote())
+		membersApi.Delete("/api/v1/posts/:number/notes/:id", apiv1.DeleteNote())
 	}
 
 	// Operations used to manage a site

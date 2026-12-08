@@ -21,6 +21,7 @@ func Create(ctx context.Context) (*bytes.Buffer, error) {
 		"attachments",
 		"comments",
 		"email_verifications",
+		"notes",
 		"notifications",
 		"oauth_providers",
 		"posts",
