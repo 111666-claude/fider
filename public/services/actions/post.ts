@@ -1,5 +1,5 @@
 import { http, Result, querystring } from "@fider/services"
-import { Post, Vote, ImageUpload, UserNames, Comment } from "@fider/models"
+import { Post, Vote, ImageUpload, UserNames, Comment, CustomFieldsPayload } from "@fider/models"
 
 export const getAllPosts = async (): Promise<Result<Post[]>> => {
   return await http.get<Post[]>("/api/v1/posts")
@@ -130,12 +130,24 @@ interface CreatePostResponse {
   isApproved: boolean
 }
 
-export const createPost = async (title: string, description: string, attachments: ImageUpload[], tags: string[]): Promise<Result<CreatePostResponse>> => {
-  return http.post<CreatePostResponse>(`/api/v1/posts`, { title, description, attachments, tags }).then(http.event("post", "create"))
+export const createPost = async (
+  title: string,
+  description: string,
+  attachments: ImageUpload[],
+  tags: string[],
+  customFields?: CustomFieldsPayload
+): Promise<Result<CreatePostResponse>> => {
+  return http.post<CreatePostResponse>(`/api/v1/posts`, { title, description, attachments, tags, customFields }).then(http.event("post", "create"))
 }
 
-export const updatePost = async (postNumber: number, title: string, description: string, attachments: ImageUpload[]): Promise<Result> => {
-  return http.put(`/api/v1/posts/${postNumber}`, { title, description, attachments }).then(http.event("post", "update"))
+export const updatePost = async (
+  postNumber: number,
+  title: string,
+  description: string,
+  attachments: ImageUpload[],
+  customFields?: CustomFieldsPayload
+): Promise<Result> => {
+  return http.put(`/api/v1/posts/${postNumber}`, { title, description, attachments, customFields }).then(http.event("post", "update"))
 }
 
 export const approvePost = async (postID: number): Promise<Result> => {

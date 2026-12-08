@@ -5,6 +5,10 @@ import "errors"
 // ErrNotFound represents an object not found error
 var ErrNotFound = errors.New("object not found")
 
+// ErrConflict represents an optimistic concurrency conflict (e.g. a custom field
+// configuration update submitted with a stale revision).
+var ErrConflict = errors.New("object conflict")
+
 // InvitePlaceholder represents the placeholder used by members to invite other users
 var InvitePlaceholder = "%invite%"
 

@@ -261,6 +261,10 @@ func addNewPost(ctx context.Context, c *cmd.AddNewPost) error {
 		}
 		c.Result = q.Result
 
+		if err := upsertPostCustomFieldValues(trx, tenant.ID, q.Result.ID, c.CustomFields, userActorID(user)); err != nil {
+			return err
+		}
+
 		if err := internalAddSubscriber(trx, q.Result, tenant, user, false); err != nil {
 			return err
 		}
@@ -285,6 +289,10 @@ func updatePost(ctx context.Context, c *cmd.UpdatePost) error {
 			return err
 		}
 		c.Result = q.Result
+
+		if err := upsertPostCustomFieldValues(trx, tenant.ID, c.Post.ID, c.CustomFields, userActorID(user)); err != nil {
+			return err
+		}
 		return nil
 	})
 }
@@ -312,7 +320,7 @@ func detectPostLanguage(title, description string) string {
 
 func getPostByID(ctx context.Context, q *query.GetPostByID) error {
 	return using(ctx, func(trx *dbx.Trx, tenant *entity.Tenant, user *entity.User) error {
-		post, err := querySinglePost(ctx, trx, buildSinglePostQuery(user, "p.tenant_id = $1 AND p.id = $2"), tenant.ID, q.PostID)
+		post, err := querySinglePost(ctx, trx, tenant, user, buildSinglePostQuery(user, "p.tenant_id = $1 AND p.id = $2"), tenant.ID, q.PostID)
 		if err != nil {
 			return errors.Wrap(err, "failed to get post with id '%d'", q.PostID)
 		}
@@ -323,7 +331,7 @@ func getPostByID(ctx context.Context, q *query.GetPostByID) error {
 
 func getPostBySlug(ctx context.Context, q *query.GetPostBySlug) error {
 	return using(ctx, func(trx *dbx.Trx, tenant *entity.Tenant, user *entity.User) error {
-		post, err := querySinglePost(ctx, trx, buildSinglePostQuery(user, "p.tenant_id = $1 AND p.slug = $2"), tenant.ID, q.Slug)
+		post, err := querySinglePost(ctx, trx, tenant, user, buildSinglePostQuery(user, "p.tenant_id = $1 AND p.slug = $2"), tenant.ID, q.Slug)
 		if err != nil {
 			return errors.Wrap(err, "failed to get post with slug '%s'", q.Slug)
 		}
@@ -334,7 +342,7 @@ func getPostBySlug(ctx context.Context, q *query.GetPostBySlug) error {
 
 func getPostByNumber(ctx context.Context, q *query.GetPostByNumber) error {
 	return using(ctx, func(trx *dbx.Trx, tenant *entity.Tenant, user *entity.User) error {
-		post, err := querySinglePost(ctx, trx, buildSinglePostQuery(user, "p.tenant_id = $1 AND p.number = $2"), tenant.ID, q.Number)
+		post, err := querySinglePost(ctx, trx, tenant, user, buildSinglePostQuery(user, "p.tenant_id = $1 AND p.number = $2"), tenant.ID, q.Number)
 		if err != nil {
 			return errors.Wrap(err, "failed to get post with number '%d'", q.Number)
 		}
@@ -515,6 +523,9 @@ func searchPosts(ctx context.Context, q *query.SearchPosts) error {
 		for i, post := range posts {
 			q.Result[i] = post.ToModel(ctx)
 		}
+		if err := attachPostCustomFields(trx, tenant, user, q.Result); err != nil {
+			return errors.Wrap(err, "failed to attach custom fields to search results")
+		}
 		return nil
 	})
 }
@@ -530,14 +541,18 @@ func getAllPosts(ctx context.Context, q *query.GetAllPosts) error {
 	})
 }
 
-func querySinglePost(ctx context.Context, trx *dbx.Trx, query string, args ...any) (*entity.Post, error) {
+func querySinglePost(ctx context.Context, trx *dbx.Trx, tenant *entity.Tenant, user *entity.User, query string, args ...any) (*entity.Post, error) {
 	post := dbEntities.Post{}
 
 	if err := trx.Get(&post, query, args...); err != nil {
 		return nil, err
 	}
 
-	return post.ToModel(ctx), nil
+	model := post.ToModel(ctx)
+	if err := attachPostCustomFields(trx, tenant, user, []*entity.Post{model}); err != nil {
+		return nil, err
+	}
+	return model, nil
 }
 
 func buildPostQuery(user *entity.User, filter string, moderationFilter string) string {

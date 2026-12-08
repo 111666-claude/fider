@@ -1,4 +1,5 @@
 import { User } from "./identity"
+import { CustomFieldValue } from "./customField"
 
 export interface Post {
   id: number
@@ -14,6 +15,7 @@ export interface Post {
   votesCount: number
   commentsCount: number
   tags: string[]
+  customFields?: CustomFieldValue[]
   isApproved: boolean
 }
 

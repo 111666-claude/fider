@@ -208,6 +208,7 @@ func routes(r *web.Engine) *web.Engine {
 		ui.Post("/_api/admin/webhook/test/:id", handlers.TestWebhook())
 		ui.Post("/_api/admin/webhook/preview", handlers.PreviewWebhook())
 		ui.Get("/_api/admin/webhook/props/:type", handlers.GetWebhookProps())
+		ui.Get("/admin/custom-fields", handlers.ManageCustomFields())
 		ui.Post("/_api/admin/settings/general", handlers.UpdateSettings())
 		ui.Post("/_api/admin/settings/advanced", handlers.UpdateAdvancedSettings())
 		ui.Post("/_api/admin/settings/privacy", handlers.UpdatePrivacySettings())
@@ -235,6 +236,7 @@ func routes(r *web.Engine) *web.Engine {
 		publicApi.Get("/api/v1/similarposts", apiv1.FindSimilarPosts())
 		publicApi.Get("/api/v1/posts", apiv1.SearchPosts())
 		publicApi.Get("/api/v1/tags", apiv1.ListTags())
+		publicApi.Get("/api/v1/custom-fields", apiv1.ListApplicableCustomFields())
 		publicApi.Get("/api/v1/posts/:number", apiv1.GetPost())
 		publicApi.Get("/api/v1/posts/:number/comments", apiv1.ListComments())
 		publicApi.Get("/api/v1/posts/:number/comments/:id", apiv1.GetComment())
@@ -304,6 +306,14 @@ func routes(r *web.Engine) *web.Engine {
 		adminApi.Post("/api/v1/tags", apiv1.CreateEditTag())
 		adminApi.Put("/api/v1/tags/:slug", apiv1.CreateEditTag())
 		adminApi.Delete("/api/v1/tags/:slug", apiv1.DeleteTag())
+
+		// Tenant-scoped feedback custom fields (limited configuration).
+		adminApi.Get("/api/v1/admin/custom-fields", apiv1.ListCustomFields())
+		adminApi.Post("/api/v1/admin/custom-fields", apiv1.CreateCustomField())
+		adminApi.Get("/api/v1/admin/custom-fields/:id/affected-posts", apiv1.CustomFieldAffectedPosts())
+		adminApi.Post("/api/v1/admin/custom-fields/:id/activate", apiv1.ActivateCustomField())
+		adminApi.Put("/api/v1/admin/custom-fields/:id", apiv1.UpdateCustomField())
+		adminApi.Delete("/api/v1/admin/custom-fields/:id", apiv1.DeactivateCustomField())
 
 		// Pro features (available to self-hosters and pro hosted customers).
 		// Trusting and blocking users stays admin-only; plain approve/decline is in staffApi.

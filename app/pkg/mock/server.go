@@ -32,6 +32,17 @@ func createServer() *Server {
 		return nil
 	})
 
+	// Default to no tag-bound custom fields for handler tests that do not
+	// exercise the feature; feature tests override these handlers.
+	bus.AddHandler(func(ctx context.Context, q *query.GetCustomFieldsForTags) error {
+		q.Result = []*entity.CustomField{}
+		return nil
+	})
+	bus.AddHandler(func(ctx context.Context, q *query.GetPostCustomFieldValues) error {
+		q.Result = []*entity.CustomFieldValue{}
+		return nil
+	})
+
 	engine := web.New()
 
 	// Create a new request and set matched routed into context

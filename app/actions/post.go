@@ -27,6 +27,12 @@ type CreateNewPost struct {
 	TagSlugs    []string           `json:"tags"`
 	Attachments []*dto.ImageUpload `json:"attachments"`
 
+	// CustomFields accepts {"field_key": "value"} or an array of entries.
+	// The snake_case alias is accepted for API compatibility.
+	CustomFields         CustomFieldsInput          `json:"customFields"`
+	CustomFieldsSnake    CustomFieldsInput          `json:"custom_fields"`
+	ResolvedCustomFields []ResolvedCustomFieldValue `json:"-"`
+
 	Tags []*entity.Tag
 }
 
@@ -97,7 +103,23 @@ func (action *CreateNewPost) Validate(ctx context.Context, user *entity.User) *v
 	}
 	result.AddFieldFailure("attachments", messages...)
 
+	action.validateCustomFields(ctx, user, result, nil)
+
 	return result
+}
+
+// validateCustomFields runs the shared tag-bound custom field rules for a post.
+// existingValues is nil for creation; for edits it maps field IDs to stored values.
+func (action *CreateNewPost) validateCustomFields(ctx context.Context, user *entity.User, result *validate.Result, existingValues map[int]string) {
+	if len(action.Tags) == 0 {
+		return
+	}
+	tagSlugs := make([]string, 0, len(action.Tags))
+	for _, tag := range action.Tags {
+		tagSlugs = append(tagSlugs, tag.Slug)
+	}
+	input := mergeCustomFields(action.CustomFields, action.CustomFieldsSnake)
+	action.ResolvedCustomFields = validatePostCustomFields(ctx, user, tagSlugs, input, existingValues, result)
 }
 
 // UpdatePost is used to edit an existing new post
@@ -106,6 +128,11 @@ type UpdatePost struct {
 	Title       string             `json:"title"`
 	Description string             `json:"description"`
 	Attachments []*dto.ImageUpload `json:"attachments"`
+
+	// CustomFields accepts {"field_key": "value"} or an array of entries.
+	CustomFields         CustomFieldsInput          `json:"customFields"`
+	CustomFieldsSnake    CustomFieldsInput          `json:"custom_fields"`
+	ResolvedCustomFields []ResolvedCustomFieldValue `json:"-"`
 
 	Post *entity.Post
 }
@@ -169,6 +196,8 @@ func (action *UpdatePost) Validate(ctx context.Context, user *entity.User) *vali
 		}
 		result.AddFieldFailure("attachments", messages...)
 	}
+
+	action.validateCustomFields(ctx, user, result)
 
 	return result
 }
@@ -424,6 +453,29 @@ func (action *EditComment) Validate(ctx context.Context, user *entity.User) *val
 	}
 
 	return result
+}
+
+// validateCustomFields runs the same tag-bound rules as post creation. The
+// post's current tags determine applicability; existing values satisfy required
+// fields that the edit payload does not resubmit.
+func (action *UpdatePost) validateCustomFields(ctx context.Context, user *entity.User, result *validate.Result) {
+	if action.Post == nil || len(action.Post.Tags) == 0 {
+		return
+	}
+
+	existing := map[int]string{}
+	valuesQuery := &query.GetPostCustomFieldValues{PostID: action.Post.ID, ViewerIsStaff: user != nil && user.IsCollaborator()}
+	if err := bus.Dispatch(ctx, valuesQuery); err != nil {
+		result.Err = err
+		result.Ok = false
+		return
+	}
+	for _, value := range valuesQuery.Result {
+		existing[value.FieldID] = value.Value
+	}
+
+	input := mergeCustomFields(action.CustomFields, action.CustomFieldsSnake)
+	action.ResolvedCustomFields = validatePostCustomFields(ctx, user, action.Post.Tags, input, existing, result)
 }
 
 // DeleteComment represents the action of deleting an existing comment

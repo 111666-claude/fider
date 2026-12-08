@@ -1,4 +1,5 @@
 export * from "./post"
+export * from "./customField"
 export * from "./identity"
 export * from "./settings"
 export * from "./notification"

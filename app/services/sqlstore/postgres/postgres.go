@@ -70,6 +70,19 @@ func (s Service) Init() {
 	bus.AddHandler(setPostResponse)
 	bus.AddHandler(postIsReferenced)
 
+	// Tenant-scoped feedback custom fields
+	bus.AddHandler(listCustomFields)
+	bus.AddHandler(getCustomFieldByID)
+	bus.AddHandler(getCustomFieldByKey)
+	bus.AddHandler(getCustomFieldsForTags)
+	bus.AddHandler(listCustomFieldValuesByPostIDs)
+	bus.AddHandler(getPostCustomFieldValues)
+	bus.AddHandler(getCustomFieldAffectedPosts)
+	bus.AddHandler(createCustomField)
+	bus.AddHandler(updateCustomField)
+	bus.AddHandler(setCustomFieldActive)
+	bus.AddHandler(savePostCustomFieldValues)
+
 	bus.AddHandler(setAttachments)
 	bus.AddHandler(getAttachments)
 	bus.AddHandler(uploadImage)
