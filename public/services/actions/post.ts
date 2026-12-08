@@ -1,5 +1,5 @@
 import { http, Result, querystring } from "@fider/services"
-import { Post, Vote, ImageUpload, UserNames, Comment } from "@fider/models"
+import { Post, Vote, ImageUpload, UserNames, Comment, VoteBudget } from "@fider/models"
 
 export const getAllPosts = async (): Promise<Result<Post[]>> => {
   return await http.get<Post[]>("/api/v1/posts")
@@ -69,6 +69,19 @@ export const removeVote = async (postNumber: number): Promise<Result> => {
 
 export const toggleVote = async (postNumber: number): Promise<Result<{ voted: boolean }>> => {
   return http.post<{ voted: boolean }>(`/api/v1/posts/${postNumber}/votes/toggle`).then(http.event("post", "toggle-vote"))
+}
+
+// getVoteBudget returns the current user's fixed point budget and allocations in
+// tenants that enabled the point budget voting mode.
+export const getVoteBudget = async (): Promise<Result<VoteBudget>> => {
+  return await http.get<VoteBudget>("/api/v1/user/vote-budget")
+}
+
+// setVotePoints sets the user's total allocation (points) on a post. A value of 0
+// removes the allocation and releases the points. The server atomically enforces
+// the tenant budget across concurrent requests.
+export const setVotePoints = async (postNumber: number, points: number): Promise<Result<{ budget: VoteBudget }>> => {
+  return await http.put<{ budget: VoteBudget }>(`/api/v1/posts/${postNumber}/votes`, { points }).then(http.event("post", "vote-points"))
 }
 
 export const subscribe = async (postNumber: number): Promise<Result> => {

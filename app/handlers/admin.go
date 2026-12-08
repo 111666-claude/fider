@@ -110,11 +110,18 @@ func UpdatePrivacySettings() web.HandlerFunc {
 			isSignUpDisabled = *action.IsSignUpDisabled
 		}
 
+		// Likewise, omit votePointsBudget to leave the current budget untouched.
+		votePointsBudget := c.Tenant().VotePointsBudget
+		if action.VotePointsBudget != nil {
+			votePointsBudget = *action.VotePointsBudget
+		}
+
 		updateSettings := &cmd.UpdateTenantPrivacySettings{
 			IsPrivate:           action.IsPrivate,
 			IsFeedEnabled:       action.IsFeedEnabled,
 			IsModerationEnabled: action.IsModerationEnabled,
 			IsSignUpDisabled:    isSignUpDisabled,
+			VotePointsBudget:    votePointsBudget,
 		}
 		if err := bus.Dispatch(c, updateSettings); err != nil {
 			return c.Failure(err)

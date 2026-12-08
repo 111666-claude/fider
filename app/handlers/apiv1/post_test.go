@@ -1380,3 +1380,188 @@ func TestDeleteCommentHandler_Authorized(t *testing.T) {
 	Expect(code).Equals(http.StatusOK)
 	Expect(deleteComment.CommentID).Equals(comment.ID)
 }
+
+func budgetEnabledMockTenant() *entity.Tenant {
+	tenant := *mock.DemoTenant
+	tenant.VotePointsBudget = 3
+	return &tenant
+}
+
+func TestAddVoteHandler_PointBudgetWithPoints(t *testing.T) {
+	RegisterT(t)
+
+	post := &entity.Post{ID: 1, Number: 10, Title: "The Post #1"}
+	bus.AddHandler(func(ctx context.Context, q *query.GetPostByNumber) error {
+		q.Result = post
+		return nil
+	})
+
+	var setVote *cmd.SetVotePoints
+	bus.AddHandler(func(ctx context.Context, c *cmd.SetVotePoints) error {
+		setVote = c
+		c.Result = &entity.VoteBudget{Budget: 3, Used: 2, Remaining: 1, Allocations: []*entity.VoteAllocation{}}
+		return nil
+	})
+	bus.AddHandler(func(ctx context.Context, c *cmd.AddVote) error {
+		t.Fatalf("legacy AddVote must not be dispatched when the tenant has the point budget enabled")
+		return nil
+	})
+
+	code, jq := mock.NewServer().
+		OnTenant(budgetEnabledMockTenant()).
+		AsUser(mock.AryaStark).
+		AddParam("number", post.Number).
+		ExecutePostAsJSON(apiv1.AddVote(), `{"points":2}`)
+
+	Expect(code).Equals(http.StatusOK)
+	Expect(setVote.Post).Equals(post)
+	Expect(setVote.User).Equals(mock.AryaStark)
+	Expect(setVote.Points).Equals(2)
+	Expect(jq.Int32("budget.budget")).Equals(3)
+	Expect(jq.Int32("budget.remaining")).Equals(1)
+}
+
+func TestAddVoteHandler_PointBudgetDefaultsToOne(t *testing.T) {
+	RegisterT(t)
+
+	post := &entity.Post{ID: 1, Number: 11, Title: "The Post #2"}
+	bus.AddHandler(func(ctx context.Context, q *query.GetPostByNumber) error {
+		q.Result = post
+		return nil
+	})
+
+	var setVote *cmd.SetVotePoints
+	bus.AddHandler(func(ctx context.Context, c *cmd.SetVotePoints) error {
+		setVote = c
+		return nil
+	})
+
+	code, _ := mock.NewServer().
+		OnTenant(budgetEnabledMockTenant()).
+		AsUser(mock.AryaStark).
+		AddParam("number", post.Number).
+		ExecutePost(apiv1.AddVote(), ``)
+
+	Expect(code).Equals(http.StatusOK)
+	Expect(setVote.Post).Equals(post)
+	Expect(setVote.Points).Equals(1)
+}
+
+func TestAddVoteHandler_LegacyTenantIgnoresPointsBody(t *testing.T) {
+	RegisterT(t)
+
+	post := &entity.Post{ID: 1, Number: 12, Title: "The Post #3"}
+	bus.AddHandler(func(ctx context.Context, q *query.GetPostByNumber) error {
+		q.Result = post
+		return nil
+	})
+
+	var addVote *cmd.AddVote
+	bus.AddHandler(func(ctx context.Context, c *cmd.AddVote) error {
+		addVote = c
+		return nil
+	})
+	bus.AddHandler(func(ctx context.Context, c *cmd.SetVotePoints) error {
+		t.Fatalf("SetVotePoints must not be dispatched for a tenant without the point budget")
+		return nil
+	})
+
+	code, _ := mock.NewServer().
+		OnTenant(mock.DemoTenant).
+		AsUser(mock.AryaStark).
+		AddParam("number", post.Number).
+		ExecutePost(apiv1.AddVote(), `{"points":2}`)
+
+	Expect(code).Equals(http.StatusOK)
+	Expect(addVote.Post).Equals(post)
+	Expect(addVote.User).Equals(mock.AryaStark)
+}
+
+func TestSetVotePointsHandler(t *testing.T) {
+	RegisterT(t)
+
+	post := &entity.Post{ID: 1, Number: 13, Title: "The Post #4"}
+	bus.AddHandler(func(ctx context.Context, q *query.GetPostByNumber) error {
+		q.Result = post
+		return nil
+	})
+
+	var setVote *cmd.SetVotePoints
+	bus.AddHandler(func(ctx context.Context, c *cmd.SetVotePoints) error {
+		setVote = c
+		return nil
+	})
+
+	code, _ := mock.NewServer().
+		OnTenant(budgetEnabledMockTenant()).
+		AsUser(mock.AryaStark).
+		AddParam("number", post.Number).
+		ExecutePost(apiv1.SetVotePoints(), `{"points":3}`)
+
+	Expect(code).Equals(http.StatusOK)
+	Expect(setVote.Post).Equals(post)
+	Expect(setVote.User).Equals(mock.AryaStark)
+	Expect(setVote.Points).Equals(3)
+}
+
+func TestSetVotePointsHandler_MissingPoints(t *testing.T) {
+	RegisterT(t)
+
+	code, jq := mock.NewServer().
+		OnTenant(budgetEnabledMockTenant()).
+		AsUser(mock.AryaStark).
+		AddParam("number", 13).
+		ExecutePostAsJSON(apiv1.SetVotePoints(), `{}`)
+
+	Expect(code).Equals(http.StatusBadRequest)
+	Expect(jq.String("errors[0].field")).Equals("points")
+}
+
+func TestSetVotePointsHandler_BudgetExceeded(t *testing.T) {
+	RegisterT(t)
+
+	post := &entity.Post{ID: 1, Number: 14, Title: "The Post #5"}
+	bus.AddHandler(func(ctx context.Context, q *query.GetPostByNumber) error {
+		q.Result = post
+		return nil
+	})
+	bus.AddHandler(func(ctx context.Context, c *cmd.SetVotePoints) error {
+		return app.ErrVotePointsBudgetExceeded
+	})
+
+	code, jq := mock.NewServer().
+		OnTenant(budgetEnabledMockTenant()).
+		AsUser(mock.AryaStark).
+		AddParam("number", post.Number).
+		ExecutePostAsJSON(apiv1.SetVotePoints(), `{"points":2}`)
+
+	Expect(code).Equals(http.StatusBadRequest)
+	Expect(jq.String("errors[0].field")).Equals("points")
+	Expect(jq.String("errors[0].message")).NotEquals("")
+}
+
+func TestGetVoteBudgetHandler(t *testing.T) {
+	RegisterT(t)
+
+	bus.AddHandler(func(ctx context.Context, q *query.GetMyVoteBudget) error {
+		q.Result = &entity.VoteBudget{
+			Budget:      3,
+			Used:        2,
+			Remaining:   1,
+			Allocations: []*entity.VoteAllocation{{PostID: 1, PostNumber: 7, Title: "Seven", Points: 2}},
+		}
+		return nil
+	})
+
+	code, jq := mock.NewServer().
+		OnTenant(budgetEnabledMockTenant()).
+		AsUser(mock.AryaStark).
+		ExecuteAsJSON(apiv1.GetVoteBudget())
+
+	Expect(code).Equals(http.StatusOK)
+	Expect(jq.Int32("budget")).Equals(3)
+	Expect(jq.Int32("used")).Equals(2)
+	Expect(jq.Int32("remaining")).Equals(1)
+	Expect(jq.String("allocations[0].postNumber")).Equals("7")
+	Expect(jq.Int32("allocations[0].points")).Equals(2)
+}

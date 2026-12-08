@@ -55,6 +55,8 @@ func (s Service) Init() {
 
 	bus.AddHandler(addVote)
 	bus.AddHandler(removeVote)
+	bus.AddHandler(setVotePoints)
+	bus.AddHandler(getMyVoteBudget)
 	bus.AddHandler(listPostVotes)
 
 	bus.AddHandler(addNewPost)

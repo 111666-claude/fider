@@ -55,7 +55,9 @@ var (
 															SELECT
 															post_id,
 																	COUNT(CASE WHEN post_votes.created_at > CURRENT_DATE - INTERVAL '30 days'  THEN 1 END) as recent,
-																	COUNT(*) as all
+																	COUNT(*) as all,
+																	COALESCE(SUM(post_votes.points), 0) as points_all,
+																	COALESCE(SUM(CASE WHEN post_votes.created_at > CURRENT_DATE - INTERVAL '30 days' THEN post_votes.points END), 0) as points_recent
 															FROM post_votes
 															INNER JOIN posts
 															ON posts.id = post_votes.post_id
@@ -70,9 +72,13 @@ var (
 																p.description,
 																p.created_at,
 																p.search,
-																COALESCE(agg_s.all, 0) as votes_count,
+																CASE WHEN COALESCE((SELECT t.vote_points_budget FROM tenants t WHERE t.id = $1), 0) > 0
+																		 THEN COALESCE(agg_s.points_all, 0)
+																		 ELSE COALESCE(agg_s.all, 0) END as votes_count,
 																COALESCE(agg_c.all, 0) as comments_count,
-																COALESCE(agg_s.recent, 0) AS recent_votes_count,
+																CASE WHEN COALESCE((SELECT t.vote_points_budget FROM tenants t WHERE t.id = $1), 0) > 0
+																		 THEN COALESCE(agg_s.points_recent, 0)
+																		 ELSE COALESCE(agg_s.recent, 0) END AS recent_votes_count,
 																COALESCE(agg_c.recent, 0) AS recent_comments_count,
 																p.status,
 																u.id AS user_id,
@@ -161,6 +167,14 @@ func setPostResponse(ctx context.Context, c *cmd.SetPostResponse) error {
 			_, err = trx.Execute("DELETE FROM notifications WHERE tenant_id = $1 AND post_id = $2", tenant.ID, c.Post.ID)
 			if err != nil {
 				return errors.Wrap(err, "failed to delete notifications of deleted post")
+			}
+
+			// Deleting a post releases every vote/point allocation attached to it:
+			// in point budget mode the users' remaining budget is restored, and in
+			// legacy mode the post's votes disappear with the post.
+			_, err = trx.Execute("DELETE FROM post_votes WHERE tenant_id = $1 AND post_id = $2", tenant.ID, c.Post.ID)
+			if err != nil {
+				return errors.Wrap(err, "failed to delete votes of deleted post")
 			}
 		}
 
@@ -475,9 +489,9 @@ func searchPosts(ctx context.Context, q *query.SearchPosts) error {
 			sql := fmt.Sprintf(`
 				SELECT * FROM (%s) AS q
 				WHERE (%s) %s
-				ORDER BY %s DESC
+				ORDER BY %s
 				LIMIT %s
-			`, innerQuery, searchPredicate, condition, score, q.Limit)
+			`, innerQuery, searchPredicate, condition, score+" DESC, id ASC", q.Limit)
 
 			params := []interface{}{tenant.ID, pq.Array(statuses), tsQuery}
 			if len(patterns) > 0 {
@@ -497,7 +511,7 @@ func searchPosts(ctx context.Context, q *query.SearchPosts) error {
 			sql := fmt.Sprintf(`
 				SELECT * FROM (%s) AS q
 				WHERE 1 = 1 %s
-				ORDER BY %s DESC
+				ORDER BY %s
 				LIMIT %s
 			`, innerQuery, condition, sort, q.Limit)
 			params := []interface{}{tenant.ID, pq.Array(statuses)}

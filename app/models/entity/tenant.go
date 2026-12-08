@@ -28,6 +28,10 @@ type Tenant struct {
 	IsModerationEnabled bool              `json:"isModerationEnabled"`
 	IsSignUpDisabled    bool              `json:"isSignUpDisabled"`
 	IsPro               bool              `json:"isPro"`
+	// VotePointsBudget is the optional fixed number of points each user may distribute
+	// across posts. Zero disables point allocation and keeps the legacy one-vote-per-post
+	// counting and API behaviour.
+	VotePointsBudget int `json:"votePointsBudget"`
 	// ScheduledDeletionAt is set when the account owner has requested deletion of the whole
 	// site. The tenant stays active during the grace window; a background job performs the
 	// hard delete once this time passes. Not exposed to clients.
@@ -40,6 +44,13 @@ type Tenant struct {
 
 func (t *Tenant) IsDisabled() bool {
 	return t.Status == enum.TenantDisabled
+}
+
+// IsVotePointsEnabled reports whether the tenant has opted into the fixed point
+// budget voting mode. A budget of zero (or an unconfigured column) means the legacy
+// one-vote-per-post behaviour is in effect.
+func (t *Tenant) IsVotePointsEnabled() bool {
+	return t != nil && t.VotePointsBudget > 0
 }
 
 // CanCreateAccountByEmail returns true if completing an email verification of the given kind

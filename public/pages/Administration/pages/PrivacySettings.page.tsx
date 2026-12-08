@@ -1,5 +1,6 @@
 import React from "react"
-import { Toggle, Form, Field } from "@fider/components"
+import { Toggle, Form, Field, Input, Button } from "@fider/components"
+import { HStack } from "@fider/components/layout"
 import { actions, notify, Fider } from "@fider/services"
 import { AdminBasePage } from "@fider/pages/Administration/components/AdminBasePage"
 
@@ -8,6 +9,9 @@ export interface PrivacySettingsPageState {
   isFeedEnabled: boolean
   isModerationEnabled: boolean
   isSignUpDisabled: boolean
+  votePointsBudget: number
+  /** Raw text of the budget input; only used by the settings form. */
+  votePointsBudgetText?: string
 }
 
 export default class PrivacySettingsPage extends AdminBasePage<any, PrivacySettingsPageState> {
@@ -19,11 +23,14 @@ export default class PrivacySettingsPage extends AdminBasePage<any, PrivacySetti
   constructor(props: any) {
     super(props)
 
+    const votePointsBudget = Fider.session.tenant.votePointsBudget ?? 0
     this.state = {
       isPrivate: Fider.session.tenant.isPrivate,
       isFeedEnabled: Fider.session.tenant.isFeedEnabled,
       isModerationEnabled: Fider.session.tenant.isModerationEnabled,
       isSignUpDisabled: Fider.session.tenant.isSignUpDisabled,
+      votePointsBudget,
+      votePointsBudgetText: String(votePointsBudget),
     }
   }
 
@@ -57,6 +64,28 @@ export default class PrivacySettingsPage extends AdminBasePage<any, PrivacySetti
 
   private signUpDisabledToggle = async (disabled: boolean) => {
     this.updatePrivacySettings({ isSignUpDisabled: disabled })
+  }
+
+  private onVotePointsBudgetChange = (value: string) => {
+    // Only accept digits; an empty field is treated as 0 (feature disabled).
+    this.setState({ votePointsBudgetText: value.replace(/[^0-9]/g, "") })
+  }
+
+  private saveVotePointsBudget = async () => {
+    const parsed = Number.parseInt(this.state.votePointsBudgetText ?? "", 10)
+    const votePointsBudget = Number.isFinite(parsed) ? Math.max(0, parsed) : 0
+
+    const response = await actions.updateTenantPrivacy({
+      ...this.state,
+      votePointsBudget,
+    })
+
+    if (response.ok) {
+      this.setState({ votePointsBudget, votePointsBudgetText: String(votePointsBudget) })
+      notify.success("Vote point budget has been saved.")
+    } else {
+      notify.error(response.error?.errors?.[0]?.message ?? "Your vote point budget could not be saved.")
+    }
   }
 
   public content() {
@@ -96,6 +125,28 @@ export default class PrivacySettingsPage extends AdminBasePage<any, PrivacySetti
             </p>
           </Field>
         )}
+        <Field label="Vote Point Budget">
+          <HStack spacing={2} align="end">
+            <div style={{ width: 160 }}>
+              <Input
+                field="votePointsBudget"
+                inputMode="numeric"
+                value={this.state.votePointsBudgetText ?? "0"}
+                disabled={!Fider.session.user.isAdministrator}
+                placeholder="0"
+                onChange={this.onVotePointsBudgetChange}
+              />
+            </div>
+            <Button variant="primary" onClick={this.saveVotePointsBudget} disabled={!Fider.session.user.isAdministrator}>
+              Save budget
+            </Button>
+          </HStack>
+          <p className="text-muted mt-1">
+            Optional fixed number of points each user can distribute across feedback ideas. Users can assign points to multiple ideas and adjust them;
+            concurrent changes can never exceed the budget. Set to <strong>0</strong> to disable point allocation and keep the classic one vote per idea
+            behavior.
+          </p>
+        </Field>
       </Form>
     )
   }

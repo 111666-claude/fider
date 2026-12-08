@@ -5,6 +5,14 @@ import "errors"
 // ErrNotFound represents an object not found error
 var ErrNotFound = errors.New("object not found")
 
+// ErrVotePointsBudgetExceeded is returned when a point allocation would make the
+// user's total allocated points exceed the tenant's fixed per-user budget.
+var ErrVotePointsBudgetExceeded = errors.New("vote points budget exceeded")
+
+// ErrVotePointsInvalid is returned when a point allocation carries an illegal value
+// (negative, or larger than the tenant budget).
+var ErrVotePointsInvalid = errors.New("invalid vote points")
+
 // InvitePlaceholder represents the placeholder used by members to invite other users
 var InvitePlaceholder = "%invite%"
 

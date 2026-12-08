@@ -19,6 +19,16 @@
     }
   }
 
+  &__points {
+    flex-shrink: 0;
+    padding: 2px spacing(2);
+    border-radius: 999px;
+    background-color: var(--colors-blue-100);
+    color: var(--colors-primary-base);
+    font-size: get("font.size.sm");
+    font-weight: get("font.weight.bold");
+  }
+
   &__date {
     padding-right: spacing(4);
     flex-shrink: 0;

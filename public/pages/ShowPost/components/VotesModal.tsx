@@ -84,9 +84,14 @@ export const VotesModal: React.FC<VotesModalProps> = (props) => {
                       <span className="text-muted text-sm text-break">{x.user.email}</span>
                     </VStack>
                   </HStack>
-                  <span className="text-muted text-sm c-votes-modal__date">
-                    <Moment locale={fider.currentLocale} date={x.createdAt} />
-                  </span>
+                  <HStack spacing={2} align="center">
+                    {(fider.session.tenant.votePointsBudget ?? 0) > 0 && x.points && x.points > 1 && (
+                      <span className="c-votes-modal__points">{x.points} pts</span>
+                    )}
+                    <span className="text-muted text-sm c-votes-modal__date">
+                      <Moment locale={fider.currentLocale} date={x.createdAt} />
+                    </span>
+                  </HStack>
                 </HStack>
               ))}
               {filteredVotes.length === 0 && (

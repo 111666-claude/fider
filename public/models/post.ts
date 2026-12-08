@@ -87,12 +87,27 @@ export interface Tag {
 
 export interface Vote {
   createdAt: Date
+  points?: number
   user: {
     id: number
     name: string
     email: string
     avatarURL: string
   }
+}
+
+export interface VoteAllocation {
+  postId: number
+  postNumber: number
+  title: string
+  points: number
+}
+
+export interface VoteBudget {
+  budget: number
+  used: number
+  remaining: number
+  allocations: VoteAllocation[]
 }
 
 export interface InlineImage {

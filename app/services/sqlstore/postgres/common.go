@@ -71,33 +71,36 @@ func getViewData(query query.SearchPosts, tagsPlaceholder int) (string, []enum.P
 
 	switch query.View {
 	case "recent":
-		sort = "id"
+		sort = "id DESC"
 	case "most-wanted":
-		sort = "votes_count"
+		// Leaderboard by support: votes_count is the classic vote count in legacy
+		// tenants and the sum of allocated points in budget tenants. The id tiebreaker
+		// makes the ranking deterministic and stable when scores are equal.
+		sort = "votes_count DESC, id ASC"
 	case "most-discussed":
-		sort = "comments_count"
+		sort = "comments_count DESC, id ASC"
 	case "my-votes":
 		// Deprecated: You can instead filter on my votes only for more flexibility than using this view.
 		condition = "AND has_voted = true"
-		sort = "id"
+		sort = "id DESC"
 	case "planned":
 		// Deprecated: Use status filters instead
-		sort = "response_date"
+		sort = "response_date DESC, id DESC"
 		statusFilters = []enum.PostStatus{enum.PostPlanned}
 	case "started":
 		// Deprecated: Use status filters instead
-		sort = "response_date"
+		sort = "response_date DESC, id DESC"
 		statusFilters = []enum.PostStatus{enum.PostStarted}
 	case "completed":
 		// Deprecated: Use status filters instead
-		sort = "response_date"
+		sort = "response_date DESC, id DESC"
 		statusFilters = []enum.PostStatus{enum.PostCompleted}
 	case "declined":
 		// Deprecated: Use status filters instead
-		sort = "response_date"
+		sort = "response_date DESC, id DESC"
 		statusFilters = []enum.PostStatus{enum.PostDeclined}
 	case "all":
-		sort = "id"
+		sort = "id DESC"
 		statusFilters = []enum.PostStatus{
 			enum.PostOpen,
 			enum.PostStarted,
@@ -108,7 +111,7 @@ func getViewData(query query.SearchPosts, tagsPlaceholder int) (string, []enum.P
 	case "trending":
 		fallthrough
 	default:
-		sort = "((COALESCE(recent_votes_count, 0)*5 + COALESCE(recent_comments_count, 0) *3)-1) / pow((EXTRACT(EPOCH FROM current_timestamp - created_at)/3600) + 2, 1.4)"
+		sort = "((COALESCE(recent_votes_count, 0)*5 + COALESCE(recent_comments_count, 0) *3)-1) / pow((EXTRACT(EPOCH FROM current_timestamp - created_at)/3600) + 2, 1.4) DESC, id ASC"
 	}
 
 	if query.NoTagsOnly {

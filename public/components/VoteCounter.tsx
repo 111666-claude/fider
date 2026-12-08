@@ -3,7 +3,7 @@ import "./VoteCounter.scss"
 import React, { useState } from "react"
 import { Post, PostStatus } from "@fider/models"
 import { actions, classSet } from "@fider/services"
-import { Icon, SignInModal } from "@fider/components"
+import { Icon, SignInModal, PointVoteControl } from "@fider/components"
 import { useFider } from "@fider/hooks"
 import ChevronUp from "@fider/assets/images/chevron-up.svg"
 
@@ -38,6 +38,12 @@ export const VoteCounter = (props: VoteCounterProps) => {
 
   const status = PostStatus.Get(props.post.status)
   const isDisabled = status.closed || fider.isReadOnly
+
+  const budgetMode = !!fider.session.tenant.votePointsBudget && fider.session.tenant.votePointsBudget > 0
+
+  if (budgetMode) {
+    return <PointVoteControl post={props.post} variant="card" />
+  }
 
   const className = classSet({
     "c-vote-counter__button": true,

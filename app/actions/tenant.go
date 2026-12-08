@@ -20,9 +20,9 @@ import (
 
 // CreateTenant is the input model used to create a tenant
 type CreateTenant struct {
-	Token           string `json:"token"`
-	Name            string `json:"name"`
-	Email           string `json:"email" format:"lower"`
+	Token           string           `json:"token"`
+	Name            string           `json:"name"`
+	Email           string           `json:"email" format:"lower"`
 	VerificationKey string           `json:"-"`
 	TenantName      string           `json:"tenantName"`
 	LegalAgreement  bool             `json:"legalAgreement"`
@@ -287,11 +287,19 @@ func (action *UpdateTenantAdvancedSettings) Validate(ctx context.Context, user *
 
 // UpdateTenantPrivacySettings is the input model used to update tenant privacy settings
 type UpdateTenantPrivacySettings struct {
-	IsPrivate           bool `json:"isPrivate"`
-	IsFeedEnabled       bool `json:"isFeedEnabled"`
-	IsModerationEnabled bool `json:"isModerationEnabled"`
+	IsPrivate           bool  `json:"isPrivate"`
+	IsFeedEnabled       bool  `json:"isFeedEnabled"`
+	IsModerationEnabled bool  `json:"isModerationEnabled"`
 	IsSignUpDisabled    *bool `json:"isSignUpDisabled"`
+	// VotePointsBudget is optional: when omitted the current budget is kept.
+	// A non-nil value of 0 disables the point budget mode; a positive value is
+	// the fixed number of points every user may distribute.
+	VotePointsBudget *int `json:"votePointsBudget"`
 }
+
+// MaxVotePointsBudget bounds the configurable per-user budget to keep the setting
+// sane and the budget arithmetic integer-safe.
+const MaxVotePointsBudget = 10000
 
 // IsAuthorized returns true if current user is authorized to perform this action
 func (action *UpdateTenantPrivacySettings) IsAuthorized(ctx context.Context, user *entity.User) bool {
@@ -300,10 +308,16 @@ func (action *UpdateTenantPrivacySettings) IsAuthorized(ctx context.Context, use
 
 // Validate if current model is valid
 func (action *UpdateTenantPrivacySettings) Validate(ctx context.Context, user *entity.User) *validate.Result {
+	result := validate.Success()
 	if action.IsPrivate && action.IsFeedEnabled {
-		return validate.Failed("Feed can not be enabled when set to private.")
+		result.AddFieldFailure("isFeedEnabled", "Feed can not be enabled when set to private.")
 	}
-	return validate.Success()
+	if action.VotePointsBudget != nil {
+		if *action.VotePointsBudget < 0 || *action.VotePointsBudget > MaxVotePointsBudget {
+			result.AddFieldFailure("votePointsBudget", fmt.Sprintf("Vote points budget must be between 0 and %d.", MaxVotePointsBudget))
+		}
+	}
+	return result
 }
 
 // UpdateTenantEmailAuthAllowed is the input model used to update tenant privacy settings

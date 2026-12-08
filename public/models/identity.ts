@@ -17,6 +17,11 @@ export interface Tenant {
   isModerationEnabled: boolean
   isSignUpDisabled: boolean
   isPro: boolean
+  /**
+   * Fixed per-user point budget for vote allocation. 0/undefined means the
+   * legacy one-vote-per-post mode is active.
+   */
+  votePointsBudget?: number
 }
 
 export enum TenantStatus {

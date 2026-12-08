@@ -21,6 +21,9 @@ type UpdateTenantPrivacySettings struct {
 	IsFeedEnabled       bool
 	IsModerationEnabled bool
 	IsSignUpDisabled    bool
+	// VotePointsBudget is the per-user fixed point budget. Zero disables point
+	// allocation and restores the legacy one-vote-per-post behaviour.
+	VotePointsBudget int
 }
 
 type UpdateTenantEmailAuthAllowedSettings struct {

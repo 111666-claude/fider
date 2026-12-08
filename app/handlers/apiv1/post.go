@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/getfider/fider/app"
 	"github.com/getfider/fider/app/actions"
 	"github.com/getfider/fider/app/metrics"
 	"github.com/getfider/fider/app/models/cmd"
@@ -13,6 +14,8 @@ import (
 	"github.com/getfider/fider/app/models/query"
 	"github.com/getfider/fider/app/pkg/bus"
 	"github.com/getfider/fider/app/pkg/env"
+	"github.com/getfider/fider/app/pkg/errors"
+	"github.com/getfider/fider/app/pkg/validate"
 	"github.com/getfider/fider/app/pkg/web"
 	"github.com/getfider/fider/app/tasks"
 )
@@ -134,9 +137,9 @@ func CreatePost() web.HandlerFunc {
 
 		metrics.TotalPosts.Inc()
 		return c.Ok(web.Map{
-			"id":     newPost.Result.ID,
-			"number": newPost.Result.Number,
-			"title":  newPost.Result.Title,
+			"id":         newPost.Result.ID,
+			"number":     newPost.Result.Number,
+			"title":      newPost.Result.Title,
 			"slug":       newPost.Result.Slug,
 			"isApproved": newPost.Result.IsApproved,
 		})
@@ -459,19 +462,123 @@ func DeleteComment() web.HandlerFunc {
 	}
 }
 
-// AddVote adds current user to given post list of votes
+// votePointsBody is the optional payload accepted by POST /api/v1/posts/:number/votes
+// when the tenant has enabled the fixed point budget mode.
+type votePointsBody struct {
+	Points *int `json:"points"`
+}
+
+// AddVote adds current user to given post list of votes.
+//
+// Tenants that have not enabled the point budget keep the legacy API behaviour:
+// the request body is ignored and a single upvote is recorded. In budget tenants
+// an optional {"points": N} payload sets the user's allocation on the post to N
+// (defaulting to 1); the budget invariant is enforced by the store.
 func AddVote() web.HandlerFunc {
 	return func(c *web.Context) error {
-		err := addOrRemove(c, func(post *entity.Post, user *entity.User) bus.Msg {
-			return &cmd.AddVote{Post: post, User: user}
-		})
-
-		if err == nil {
-			metrics.TotalVotes.Inc()
+		number, err := c.ParamAsInt("number")
+		if err != nil {
+			return c.NotFound()
 		}
 
-		return err
+		getPost := &query.GetPostByNumber{Number: number}
+		if err := bus.Dispatch(c, getPost); err != nil {
+			return c.Failure(err)
+		}
+		if getPost.Result == nil {
+			return c.NotFound()
+		}
+		post := getPost.Result
+		user := c.User()
+
+		if !c.Tenant().IsVotePointsEnabled() {
+			if err := bus.Dispatch(c, &cmd.AddVote{Post: post, User: user}); err != nil {
+				return c.Failure(err)
+			}
+			metrics.TotalVotes.Inc()
+			return c.Ok(web.Map{})
+		}
+
+		body := new(votePointsBody)
+		if err := c.Bind(body); err != nil {
+			return c.BadRequest(web.Map{"errors": []validate.ErrorItem{{Field: "points", Message: "Invalid request body."}}})
+		}
+
+		points := 1
+		if body.Points != nil {
+			points = *body.Points
+		}
+		if points < 0 {
+			return c.BadRequest(web.Map{"errors": []validate.ErrorItem{{Field: "points", Message: "points must be a non-negative integer."}}})
+		}
+
+		setVote := &cmd.SetVotePoints{Post: post, User: user, Points: points}
+		if err := bus.Dispatch(c, setVote); err != nil {
+			return handleVotePointsError(c, err)
+		}
+
+		metrics.TotalVotes.Inc()
+		return c.Ok(web.Map{"budget": setVote.Result})
 	}
+}
+
+// SetVotePoints sets the current user's point allocation on a post (point budget
+// mode). A points value of 0 removes the allocation and releases the points.
+func SetVotePoints() web.HandlerFunc {
+	return func(c *web.Context) error {
+		action := new(actions.SetVotePoints)
+		if result := c.BindTo(action); !result.Ok {
+			return c.HandleValidation(result)
+		}
+
+		getPost := &query.GetPostByNumber{Number: action.Number}
+		if err := bus.Dispatch(c, getPost); err != nil {
+			return c.Failure(err)
+		}
+		if getPost.Result == nil {
+			return c.NotFound()
+		}
+
+		if !c.Tenant().IsVotePointsEnabled() {
+			return c.BadRequest(web.Map{"errors": []validate.ErrorItem{
+				{Field: "votePointsBudget", Message: "Point budget mode is not enabled for this site."},
+			}})
+		}
+
+		setVote := &cmd.SetVotePoints{Post: getPost.Result, User: c.User(), Points: *action.Points}
+		if err := bus.Dispatch(c, setVote); err != nil {
+			return handleVotePointsError(c, err)
+		}
+
+		return c.Ok(web.Map{"budget": setVote.Result})
+	}
+}
+
+// GetVoteBudget returns the current user's point budget and allocations.
+func GetVoteBudget() web.HandlerFunc {
+	return func(c *web.Context) error {
+		budget := &query.GetMyVoteBudget{}
+		if err := bus.Dispatch(c, budget); err != nil {
+			return c.Failure(err)
+		}
+		return c.Ok(budget.Result)
+	}
+}
+
+// handleVotePointsError maps budget/allocation business errors to 400 responses
+// with the same {errors: [{field, message}]} shape used by action validation.
+func handleVotePointsError(c *web.Context, err error) error {
+	switch errors.Cause(err) {
+	case app.ErrVotePointsBudgetExceeded:
+		return c.BadRequest(web.Map{"errors": []validate.ErrorItem{
+			{Field: "points", Message: "You do not have enough points remaining in your budget for this allocation."},
+		}})
+	case app.ErrVotePointsInvalid:
+		return c.BadRequest(web.Map{"errors": []validate.ErrorItem{
+			{Field: "points", Message: "The number of points must be a positive integer within your budget."},
+		}})
+	}
+	return c.Failure(err)
 }
 
 // RemoveVote removes current user from given post list of votes

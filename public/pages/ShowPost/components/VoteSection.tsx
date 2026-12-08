@@ -1,7 +1,7 @@
 import React, { useState } from "react"
 import { Post, PostStatus } from "@fider/models"
 import { actions } from "@fider/services"
-import { Button, Icon, SignInModal } from "@fider/components"
+import { Button, Icon, SignInModal, PointVoteControl } from "@fider/components"
 import { useFider } from "@fider/hooks"
 import IconThumbsUp from "@fider/assets/images/heroicons-thumbsup.svg"
 import IconCheck from "@fider/assets/images/heroicons-check.svg"
@@ -39,6 +39,23 @@ export const VoteSection = (props: VoteSectionProps) => {
 
   const status = PostStatus.Get(props.post.status)
   const isDisabled = status.closed || fider.isReadOnly
+
+  const budgetMode = !!fider.session.tenant.votePointsBudget && fider.session.tenant.votePointsBudget > 0
+
+  if (budgetMode) {
+    return (
+      <VStack spacing={4}>
+        <PointVoteControl
+          post={props.post}
+          variant="panel"
+          onScoreDelta={(delta) => {
+            setVotes((current) => current + delta)
+            props.onDataChanged?.()
+          }}
+        />
+      </VStack>
+    )
+  }
 
   const buttonText = hasVoted ? <Trans id="action.voted">Voted!</Trans> : <Trans id="action.vote">Vote for this idea</Trans>
   const icon = hasVoted ? IconCheck : IconThumbsUp
